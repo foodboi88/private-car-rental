@@ -1,0 +1,6 @@
+com\carrental\auth\service\AuthServiceTest.class
+com\carrental\auth\controller\AuthControllerIT.class
+com\carrental\auth\controller\AuthControllerTest.class
+com\carrental\security\JwtTokenProviderTest.class
+com\carrental\security\PasswordServiceTest.class
+com\carrental\tenant\TenantContextTest.class
