@@ -51,10 +51,11 @@ CREATE TABLE branches (
 CREATE TABLE user_branches (
     user_id UUID NOT NULL,
     tenant_id UUID NOT NULL,
-    branch_id UUID NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+    branch_id UUID NOT NULL,
     assigned_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, branch_id),
-    FOREIGN KEY (user_id, tenant_id) REFERENCES user_tenants(user_id, tenant_id) ON DELETE CASCADE
+    CONSTRAINT fk_user_branch_user_tenant FOREIGN KEY (user_id, tenant_id) REFERENCES user_tenants(user_id, tenant_id) ON DELETE CASCADE,
+    CONSTRAINT fk_user_branch_branch_tenant FOREIGN KEY (branch_id, tenant_id) REFERENCES branches(id, tenant_id) ON DELETE CASCADE
 );
 
 -- Indexing for lookup performance
