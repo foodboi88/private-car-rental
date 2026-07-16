@@ -156,7 +156,8 @@ CREATE TABLE vehicle_types (
     base_price DECIMAL(12, 2) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unique_vehicle_type_tenant UNIQUE (id, tenant_id)
 );
 
 CREATE INDEX idx_vehicle_types_tenant_id ON vehicle_types(tenant_id);
@@ -169,7 +170,7 @@ CREATE TABLE vehicles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     branch_id UUID,
-    vehicle_type_id UUID NOT NULL REFERENCES vehicle_types(id),
+    vehicle_type_id UUID NOT NULL,
     license_plate VARCHAR(20) NOT NULL,
     model VARCHAR(100),
     color VARCHAR(30),
@@ -184,7 +185,9 @@ CREATE TABLE vehicles (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_vehicle_branch_tenant FOREIGN KEY (branch_id, tenant_id)
-        REFERENCES branches(id, tenant_id) ON DELETE SET NULL,
+        REFERENCES branches(id, tenant_id) ON DELETE SET NULL (branch_id),
+    CONSTRAINT fk_vehicle_type_tenant FOREIGN KEY (vehicle_type_id, tenant_id)
+        REFERENCES vehicle_types(id, tenant_id),
     CONSTRAINT unique_vehicle_tenant UNIQUE (id, tenant_id)
 );
 
@@ -246,6 +249,7 @@ CREATE TABLE bookings (
     late_fee DECIMAL(12, 2) DEFAULT 0,
     damage_fee DECIMAL(12, 2) DEFAULT 0,
     cancellation_reason TEXT,
+    created_by UUID,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_booking_branch_tenant FOREIGN KEY (branch_id, tenant_id)
@@ -253,7 +257,10 @@ CREATE TABLE bookings (
     CONSTRAINT fk_booking_customer_tenant FOREIGN KEY (customer_id, tenant_id)
         REFERENCES customers(id, tenant_id),
     CONSTRAINT fk_booking_vehicle_tenant FOREIGN KEY (vehicle_id, tenant_id)
-        REFERENCES vehicles(id, tenant_id) ON DELETE SET NULL
+        REFERENCES vehicles(id, tenant_id) ON DELETE SET NULL (vehicle_id),
+    CONSTRAINT fk_booking_created_by_tenant FOREIGN KEY (created_by, tenant_id)
+        REFERENCES user_tenants(user_id, tenant_id) ON DELETE SET NULL (created_by),
+    CONSTRAINT unique_booking_tenant UNIQUE (id, tenant_id)
 );
 
 CREATE INDEX idx_bookings_tenant_id ON bookings(tenant_id);
@@ -263,6 +270,7 @@ CREATE INDEX idx_bookings_vehicle_id ON bookings(vehicle_id);
 CREATE INDEX idx_bookings_status ON bookings(tenant_id, status);
 CREATE INDEX idx_bookings_dates ON bookings(tenant_id, pickup_date, return_date);
 CREATE INDEX idx_bookings_code ON bookings(booking_code);
+CREATE INDEX idx_bookings_tenant_created_by ON bookings(tenant_id, created_by);
 ```
 
 ### 2.7 payments
@@ -271,16 +279,20 @@ CREATE INDEX idx_bookings_code ON bookings(booking_code);
 CREATE TABLE payments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-    booking_id UUID NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    booking_id UUID NOT NULL,
     method VARCHAR(20) NOT NULL
         CHECK (method IN ('cash', 'bank_transfer', 'e_wallet')),
     amount DECIMAL(12, 2) NOT NULL,
     transaction_id VARCHAR(100),
     payment_type VARCHAR(20) DEFAULT 'deposit'
         CHECK (payment_type IN ('deposit', 'full', 'refund', 'late_fee', 'damage_fee')),
-    paid_at TIMESTAMP WITH TIME ZONE,
+    paid_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     notes TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_payment_amount CHECK (amount > 0),
+    CONSTRAINT chk_transaction_id CHECK (method = 'cash' OR transaction_id IS NOT NULL),
+    CONSTRAINT fk_payment_booking_tenant FOREIGN KEY (booking_id, tenant_id)
+        REFERENCES bookings(id, tenant_id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_payments_tenant_id ON payments(tenant_id);
@@ -324,12 +336,10 @@ CREATE TABLE users (
     phone VARCHAR(20),
     avatar_url VARCHAR(500),
     is_active BOOLEAN DEFAULT TRUE,
+    is_super_admin BOOLEAN DEFAULT FALSE,
     last_login_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_user_branch_tenant FOREIGN KEY (branch_id, tenant_id)
-        REFERENCES branches(id, tenant_id) ON DELETE SET NULL,
-    CONSTRAINT unique_user_tenant UNIQUE (id, tenant_id)
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_users_email ON users(email);
@@ -359,10 +369,13 @@ CREATE INDEX idx_user_tenants_tenant_id ON user_tenants(tenant_id);
 CREATE TABLE user_branches (
     user_id UUID NOT NULL,
     tenant_id UUID NOT NULL,
-    branch_id UUID NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+    branch_id UUID NOT NULL,
     assigned_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, branch_id),
-    FOREIGN KEY (user_id, tenant_id) REFERENCES user_tenants(user_id, tenant_id) ON DELETE CASCADE
+    CONSTRAINT fk_user_branch_user_tenant FOREIGN KEY (user_id, tenant_id)
+        REFERENCES user_tenants(user_id, tenant_id) ON DELETE CASCADE,
+    CONSTRAINT fk_user_branch_branch_tenant FOREIGN KEY (branch_id, tenant_id)
+        REFERENCES branches(id, tenant_id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_user_branches_branch_id ON user_branches(branch_id);
@@ -400,6 +413,7 @@ CREATE INDEX idx_user_branches_tenant_id ON user_branches(tenant_id);
 | bookings | idx_bookings_status | tenant_id, status | |
 | bookings | idx_bookings_dates | tenant_id, pickup_date, return_date | |
 | bookings | idx_bookings_code | booking_code | UNIQUE |
+| bookings | idx_bookings_tenant_created_by | tenant_id, created_by | |
 | payments | idx_payments_tenant_id | tenant_id | |
 | payments | idx_payments_booking_id | booking_id | |
 | payments | idx_payments_method | tenant_id, method | |

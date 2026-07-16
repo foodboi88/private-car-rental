@@ -446,14 +446,14 @@ CREATE TABLE user_tenants (
 CREATE TABLE user_branches (
     user_id UUID NOT NULL,
     tenant_id UUID NOT NULL,
-    branch_id UUID NOT NULL REFERENCES branches(id),
+    branch_id UUID NOT NULL,
     assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, branch_id),
     -- FK composite: đảm bảo user thuộc cùng tenant với branch
-    CONSTRAINT fk_user_tenant FOREIGN KEY (user_id, tenant_id) 
+    CONSTRAINT fk_user_branch_user_tenant FOREIGN KEY (user_id, tenant_id) 
         REFERENCES user_tenants(user_id, tenant_id) ON DELETE CASCADE,
     -- FK composite: đảm bảo branch thuộc cùng tenant với user
-    CONSTRAINT fk_branch_tenant FOREIGN KEY (branch_id, tenant_id) 
+    CONSTRAINT fk_user_branch_branch_tenant FOREIGN KEY (branch_id, tenant_id) 
         REFERENCES branches(id, tenant_id) ON DELETE CASCADE
 );
 ```
