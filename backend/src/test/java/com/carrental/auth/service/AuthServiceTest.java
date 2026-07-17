@@ -113,7 +113,7 @@ class AuthServiceTest {
         UserTenant membership = UserTenant.builder()
                 .userId(normalUser.getId())
                 .tenantId(tenantId)
-                .role("TENANT_ADMIN")
+                .role(UserRole.TENANT_ADMIN)
                 .build();
 
         UserBranch branch = UserBranch.builder()
@@ -144,8 +144,8 @@ class AuthServiceTest {
         Tenant t1 = Tenant.builder().id(t1Id).name("Tenant 1").isActive(true).build();
         Tenant t2 = Tenant.builder().id(t2Id).name("Tenant 2").isActive(true).build();
 
-        UserTenant m1 = UserTenant.builder().userId(normalUser.getId()).tenantId(t1Id).role("STAFF").build();
-        UserTenant m2 = UserTenant.builder().userId(normalUser.getId()).tenantId(t2Id).role("BRANCH_MANAGER").build();
+        UserTenant m1 = UserTenant.builder().userId(normalUser.getId()).tenantId(t1Id).role(UserRole.STAFF).build();
+        UserTenant m2 = UserTenant.builder().userId(normalUser.getId()).tenantId(t2Id).role(UserRole.SALE).build();
 
         when(userRepository.findByEmail(req.getEmail())).thenReturn(Optional.of(normalUser));
         when(userTenantRepository.findAllByUserId(normalUser.getId())).thenReturn(List.of(m1, m2));

@@ -17,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import java.util.List;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -112,19 +111,19 @@ class AuthControllerIT {
         userTenantRepository.save(UserTenant.builder()
                 .userId(singleTenantUser.getId())
                 .tenantId(tenantA.getId())
-                .role("STAFF")
+                .role(UserRole.STAFF)
                 .build());
 
         userTenantRepository.save(UserTenant.builder()
                 .userId(multiTenantUser.getId())
                 .tenantId(tenantA.getId())
-                .role("BRANCH_MANAGER")
+                .role(UserRole.SALE)
                 .build());
 
         userTenantRepository.save(UserTenant.builder()
                 .userId(multiTenantUser.getId())
                 .tenantId(tenantB.getId())
-                .role("TENANT_ADMIN")
+                .role(UserRole.TENANT_ADMIN)
                 .build());
 
         // 4. Create branch assignments

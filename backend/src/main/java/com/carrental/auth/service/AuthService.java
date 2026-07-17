@@ -95,7 +95,7 @@ public class AuthService {
             List<UserBranch> userBranches = userBranchRepository.findAllByUserIdAndTenantId(user.getId(), tenant.getId());
             List<UUID> branchIds = userBranches.stream().map(UserBranch::getBranchId).toList();
 
-            String accessToken = jwtTokenProvider.generateAccessToken(user, tenant.getId(), ut.getRole(), branchIds);
+            String accessToken = jwtTokenProvider.generateAccessToken(user, tenant.getId(), ut.getRole().name(), branchIds);
             String refreshToken = jwtTokenProvider.generateRefreshToken(user);
             tokenService.saveRefreshToken(user.getId(), refreshToken);
 
@@ -106,7 +106,7 @@ public class AuthService {
                     .selectedTenant(LoginResponse.TenantDto.builder()
                             .id(tenant.getId())
                             .name(tenant.getName())
-                            .role(ut.getRole())
+                            .role(ut.getRole().name())
                             .build())
                     .refreshToken(refreshToken)
                     .build();
@@ -120,7 +120,7 @@ public class AuthService {
                 tenantOptions.add(TenantOption.builder()
                         .tenantId(tenant.getId())
                         .tenantName(tenant.getName())
-                        .role(ut.getRole())
+                        .role(ut.getRole().name())
                         .build());
             }
         }
@@ -161,7 +161,7 @@ public class AuthService {
         List<UserBranch> userBranches = userBranchRepository.findAllByUserIdAndTenantId(userId, tenant.getId());
         List<UUID> branchIds = userBranches.stream().map(UserBranch::getBranchId).toList();
 
-        String accessToken = jwtTokenProvider.generateAccessToken(user, tenant.getId(), ut.getRole(), branchIds);
+        String accessToken = jwtTokenProvider.generateAccessToken(user, tenant.getId(), ut.getRole().name(), branchIds);
         String refreshToken = jwtTokenProvider.generateRefreshToken(user);
         tokenService.saveRefreshToken(user.getId(), refreshToken);
 
@@ -179,7 +179,7 @@ public class AuthService {
                 .selectedTenant(LoginResponse.TenantDto.builder()
                         .id(tenant.getId())
                         .name(tenant.getName())
-                        .role(ut.getRole())
+                        .role(ut.getRole().name())
                         .build())
                 .refreshToken(refreshToken)
                 .build();

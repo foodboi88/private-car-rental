@@ -98,3 +98,9 @@ For now, see [Roadmap](docs/Roadmap.md) for the build plan.
 ## License
 
 [MIT](LICENSE) — Copyright (c) 2026 dinhtuan99
+
+
+## Lệnh start dự án
+```
+ & '..\.tools\apache-maven-3.9.6\bin\mvn.cmd' spring-boot:run
+```

@@ -20,14 +20,14 @@ public class UserTenant {
     private UUID tenantId;
 
     @Column(nullable = false)
-    private String role;
+    private UserRole role;
 
     @Column(name = "joined_at", insertable = false, updatable = false)
     private OffsetDateTime joinedAt;
 
     public UserTenant() {}
 
-    public UserTenant(UUID userId, UUID tenantId, String role) {
+    public UserTenant(UUID userId, UUID tenantId, UserRole role) {
         this.userId = userId;
         this.tenantId = tenantId;
         this.role = role;
@@ -39,8 +39,8 @@ public class UserTenant {
     public UUID getTenantId() { return tenantId; }
     public void setTenantId(UUID tenantId) { this.tenantId = tenantId; }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public UserRole getRole() { return role; }
+    public void setRole(UserRole role) { this.role = role; }
 
     public OffsetDateTime getJoinedAt() { return joinedAt; }
 
@@ -51,11 +51,11 @@ public class UserTenant {
     public static class UserTenantBuilder {
         private UUID userId;
         private UUID tenantId;
-        private String role;
+        private UserRole role;
 
         public UserTenantBuilder userId(UUID userId) { this.userId = userId; return this; }
         public UserTenantBuilder tenantId(UUID tenantId) { this.tenantId = tenantId; return this; }
-        public UserTenantBuilder role(String role) { this.role = role; return this; }
+        public UserTenantBuilder role(UserRole role) { this.role = role; return this; }
 
         public UserTenant build() {
             return new UserTenant(userId, tenantId, role);

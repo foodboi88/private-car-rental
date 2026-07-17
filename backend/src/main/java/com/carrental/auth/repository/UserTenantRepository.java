@@ -9,4 +9,5 @@ import java.util.UUID;
 @Repository
 public interface UserTenantRepository extends JpaRepository<UserTenant, UserTenant.UserTenantId> {
     List<UserTenant> findAllByUserId(UUID userId);
+    List<UserTenant> findAllByTenantId(UUID tenantId);
 }

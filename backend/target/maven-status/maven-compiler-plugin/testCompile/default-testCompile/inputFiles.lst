@@ -1,5 +1,7 @@
+F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\auth\controller\AccountControllerIT.java
 F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\auth\controller\AuthControllerIT.java
 F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\auth\controller\AuthControllerTest.java
+F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\auth\service\AccountManagementServiceTest.java
 F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\auth\service\AuthServiceTest.java
 F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\security\JwtTokenProviderTest.java
 F:\backend-training\private-car-rental\backend\src\test\java\com\carrental\security\PasswordServiceTest.java
