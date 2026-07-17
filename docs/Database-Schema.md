@@ -249,7 +249,9 @@ CREATE TABLE bookings (
     late_fee DECIMAL(12, 2) DEFAULT 0,
     damage_fee DECIMAL(12, 2) DEFAULT 0,
     cancellation_reason TEXT,
-    created_by UUID,
+    created_by UUID, -- ID của người tạo đơn đặt xe (nhân viên hoặc sale)
+    handover_by UUID, -- ID của nhân viên/admin thực hiện thủ tục giao xe cho khách
+    returned_by UUID, -- ID của nhân viên/admin thực hiện nhận lại xe khi khách trả
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_booking_branch_tenant FOREIGN KEY (branch_id, tenant_id)
@@ -260,6 +262,10 @@ CREATE TABLE bookings (
         REFERENCES vehicles(id, tenant_id) ON DELETE SET NULL (vehicle_id),
     CONSTRAINT fk_booking_created_by_tenant FOREIGN KEY (created_by, tenant_id)
         REFERENCES user_tenants(user_id, tenant_id) ON DELETE SET NULL (created_by),
+    CONSTRAINT fk_booking_handover_by_tenant FOREIGN KEY (handover_by, tenant_id)
+        REFERENCES user_tenants(user_id, tenant_id) ON DELETE SET NULL (handover_by),
+    CONSTRAINT fk_booking_returned_by_tenant FOREIGN KEY (returned_by, tenant_id)
+        REFERENCES user_tenants(user_id, tenant_id) ON DELETE SET NULL (returned_by),
     CONSTRAINT unique_booking_tenant UNIQUE (id, tenant_id)
 );
 
@@ -271,6 +277,8 @@ CREATE INDEX idx_bookings_status ON bookings(tenant_id, status);
 CREATE INDEX idx_bookings_dates ON bookings(tenant_id, pickup_date, return_date);
 CREATE INDEX idx_bookings_code ON bookings(booking_code);
 CREATE INDEX idx_bookings_tenant_created_by ON bookings(tenant_id, created_by);
+CREATE INDEX idx_bookings_tenant_handover_by ON bookings(tenant_id, handover_by);
+CREATE INDEX idx_bookings_tenant_returned_by ON bookings(tenant_id, returned_by);
 ```
 
 ### 2.7 payments
@@ -352,8 +360,8 @@ CREATE TABLE user_tenants (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     role VARCHAR(20) NOT NULL CHECK (role IN (
-        'TENANT_ADMIN', 'BRANCH_MANAGER', 'STAFF'
-    )),
+        'TENANT_ADMIN', 'STAFF', 'SALE'
+    )), -- Vai trò của user trong Tenant (TENANT_ADMIN: Chủ doanh nghiệp, STAFF: Nhân viên, SALE: Cộng tác viên kinh doanh)
     joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, tenant_id)
 );
@@ -414,6 +422,8 @@ CREATE INDEX idx_user_branches_tenant_id ON user_branches(tenant_id);
 | bookings | idx_bookings_dates | tenant_id, pickup_date, return_date | |
 | bookings | idx_bookings_code | booking_code | UNIQUE |
 | bookings | idx_bookings_tenant_created_by | tenant_id, created_by | |
+| bookings | idx_bookings_tenant_handover_by | tenant_id, handover_by | |
+| bookings | idx_bookings_tenant_returned_by | tenant_id, returned_by | |
 | payments | idx_payments_tenant_id | tenant_id | |
 | payments | idx_payments_booking_id | booking_id | |
 | payments | idx_payments_method | tenant_id, method | |
