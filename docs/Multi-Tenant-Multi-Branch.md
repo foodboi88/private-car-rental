@@ -431,9 +431,7 @@ CREATE TABLE users (
 CREATE TABLE user_tenants (
     user_id UUID NOT NULL REFERENCES users(id),
     tenant_id UUID NOT NULL REFERENCES tenants(id),
-    role VARCHAR(20) NOT NULL CHECK (role IN (
-        'TENANT_ADMIN', 'STAFF', 'SALE'
-    )),
+    role SMALLINT NOT NULL CHECK (role IN (1, 2, 3)), -- 1: TENANT_ADMIN, 2: STAFF, 3: SALE
     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, tenant_id)
 );
@@ -460,22 +458,22 @@ CREATE TABLE user_branches (
 
 **Quy tắc phân quyền theo role:**
 
-| Role | Phạm vi Tenant | Phạm vi Branch | Ghi chú |
-|------|---------------|----------------|---------|
-| `SUPER_ADMIN` | Tất cả Tenant (bypass RLS) | Tất cả Branch | Lưu trực tiếp trên `users`, không cần `user_tenants` |
-| `TENANT_ADMIN` | 1 Tenant (có thể nhiều Tenant với role khác nhau) | Tất cả Branch trong Tenant | Có `user_tenants`, không cần `user_branches` |
-| `STAFF` | 1 Tenant | 1+ Branch được gán | Có `user_tenants` + `user_branches` (giao, nhận xe và tạo đơn) |
-| `SALE` | 1 Tenant | 1+ Branch được gán | Có `user_tenants` + `user_branches` (chỉ được tạo đơn, không được giao/nhận xe) |
+| Role | Giá trị số | Phạm vi Tenant | Phạm vi Branch | Ghi chú |
+|------|:---:|---------------|----------------|---------|
+| `SUPER_ADMIN` | N/A | Tất cả Tenant (bypass RLS) | Tất cả Branch | Lưu trực tiếp trên `users`, không cần `user_tenants` |
+| `TENANT_ADMIN`| `1` | 1 Tenant | Tất cả Branch trong Tenant | Có `user_tenants`, không cần `user_branches` |
+| `STAFF`       | `2` | 1 Tenant | 1+ Branch được gán | Có `user_tenants` + `user_branches` (giao, nhận xe và tạo đơn) |
+| `SALE`        | `3` | 1 Tenant | 1+ Branch được gán | Có `user_tenants` + `user_branches` (chỉ được tạo đơn, không được giao/nhận xe) |
 
 **Ví dụ thực tế:**
 ```
 User "Nguyen Van A" (email: anv@email.com)
-├── Tenant "RentCar VN":     role = TENANT_ADMIN  → toàn quyền tất cả Branch
-└── Tenant "Xe Điện Sài Gòn": role = STAFF         → chỉ được gán Branch B1
+├── Tenant "RentCar VN":     role = 1 (TENANT_ADMIN) → toàn quyền tất cả Branch
+└── Tenant "Xe Điện Sài Gòn": role = 2 (STAFF)        → chỉ được gán Branch B1
 
 User "Tran Thi B" (email: btt@email.com)
-├── Tenant "RentCar VN":     role = STAFF        → chỉ được gán Branch A1, A2
-└── Tenant "Taxi Nha Trang": role = SALE         → chỉ được gán Branch C1 (tạo đơn)
+├── Tenant "RentCar VN":     role = 2 (STAFF)        → chỉ được gán Branch A1, A2
+└── Tenant "Taxi Nha Trang": role = 3 (SALE)         → chỉ được gán Branch C1 (tạo đơn)
 ```
 
 **Lợi ích của thiết kế này:**

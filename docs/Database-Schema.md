@@ -109,8 +109,8 @@ CREATE TABLE tenants (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     domain VARCHAR(255) UNIQUE NOT NULL,
-    plan_tier VARCHAR(20) NOT NULL DEFAULT 'FREE'
-        CHECK (plan_tier IN ('FREE', 'BASIC', 'PRO', 'ENTERPRISE')),
+    plan_tier SMALLINT NOT NULL DEFAULT 1
+        CHECK (plan_tier IN (1, 2, 3, 4)), -- Gói dịch vụ: 1: FREE, 2: BASIC, 3: PRO, 4: ENTERPRISE
     logo_url VARCHAR(500),
     contact_email VARCHAR(255),
     contact_phone VARCHAR(20),
@@ -176,8 +176,8 @@ CREATE TABLE vehicles (
     color VARCHAR(30),
     year INTEGER,
     description TEXT,
-    status VARCHAR(20) NOT NULL DEFAULT 'available'
-        CHECK (status IN ('available', 'rented', 'maintenance', 'transferred')),
+    status SMALLINT NOT NULL DEFAULT 1
+        CHECK (status IN (1, 2, 3, 4)), -- Trạng thái xe: 1: Sẵn sàng (AVAILABLE), 2: Đang thuê (RENTED), 3: Bảo dưỡng (MAINTENANCE), 4: Điều phối (TRANSFERRED)
     current_km INTEGER DEFAULT 0,
     fuel_level VARCHAR(20) DEFAULT 'full',
     images JSONB DEFAULT '[]',
@@ -236,8 +236,8 @@ CREATE TABLE bookings (
     return_date DATE NOT NULL,
     pickup_time TIME,
     return_time TIME,
-    status VARCHAR(20) NOT NULL DEFAULT 'pending'
-        CHECK (status IN ('pending', 'confirmed', 'in_progress', 'completed', 'cancelled')),
+    status SMALLINT NOT NULL DEFAULT 1
+        CHECK (status IN (1, 2, 3, 4)), -- Trạng thái đơn: 1: Chờ giao xe (PENDING_HANDOVER), 2: Đã bàn giao xe (HANDED_OVER), 3: Đã nhận lại xe (RETURNED), 4: Đã hủy (CANCELLED)
     initial_km INTEGER,
     final_km INTEGER,
     initial_fuel VARCHAR(20),
@@ -288,17 +288,17 @@ CREATE TABLE payments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     booking_id UUID NOT NULL,
-    method VARCHAR(20) NOT NULL
-        CHECK (method IN ('cash', 'bank_transfer', 'e_wallet')),
+    method SMALLINT NOT NULL
+        CHECK (method IN (1, 2, 3)), -- Phương thức: 1: Tiền mặt (CASH), 2: Chuyển khoản (BANK_TRANSFER), 3: Ví điện tử (E_WALLET)
     amount DECIMAL(12, 2) NOT NULL,
     transaction_id VARCHAR(100),
-    payment_type VARCHAR(20) DEFAULT 'deposit'
-        CHECK (payment_type IN ('deposit', 'full', 'refund', 'late_fee', 'damage_fee')),
+    payment_type SMALLINT DEFAULT 1
+        CHECK (payment_type IN (1, 2, 3, 4, 5)), -- Loại thanh toán: 1: Đặt cọc (DEPOSIT), 2: Tất toán (FULL), 3: Hoàn tiền (REFUND), 4: Phí trễ giờ (LATE_FEE), 5: Phí đền bù (DAMAGE_FEE)
     paid_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     notes TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_payment_amount CHECK (amount > 0),
-    CONSTRAINT chk_transaction_id CHECK (method = 'cash' OR transaction_id IS NOT NULL),
+    CONSTRAINT chk_transaction_id CHECK (method = 1 OR transaction_id IS NOT NULL),
     CONSTRAINT fk_payment_booking_tenant FOREIGN KEY (booking_id, tenant_id)
         REFERENCES bookings(id, tenant_id) ON DELETE CASCADE
 );
@@ -315,8 +315,8 @@ CREATE TABLE pricing_rules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     vehicle_type_id UUID NOT NULL REFERENCES vehicle_types(id),
-    day_type VARCHAR(20) NOT NULL
-        CHECK (day_type IN ('weekday', 'weekend')),
+    day_type SMALLINT NOT NULL
+        CHECK (day_type IN (1, 2)), -- Loại ngày: 1: Ngày thường (WEEKDAY), 2: Cuối tuần (WEEKEND)
     multiplier DECIMAL(4, 2) NOT NULL DEFAULT 1.00,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -359,9 +359,7 @@ CREATE INDEX idx_users_email ON users(email);
 CREATE TABLE user_tenants (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-    role VARCHAR(20) NOT NULL CHECK (role IN (
-        'TENANT_ADMIN', 'STAFF', 'SALE'
-    )), -- Vai trò của user trong Tenant (TENANT_ADMIN: Chủ doanh nghiệp, STAFF: Nhân viên, SALE: Cộng tác viên kinh doanh)
+    role SMALLINT NOT NULL CHECK (role IN (1, 2, 3)), -- Vai trò: 1: TENANT_ADMIN (Chủ doanh nghiệp), 2: STAFF (Nhân viên), 3: SALE (Cộng tác viên kinh doanh)
     joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, tenant_id)
 );
