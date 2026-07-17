@@ -4,6 +4,7 @@ F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\AccountResponseDTO.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\LoginRequest.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\LoginResponse.java
+F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\RoleSwapRequestDTO.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\SelectTenantRequest.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\TenantOption.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\entity\Tenant.java
@@ -17,11 +18,13 @@ F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\service\AuthService.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\branch\entity\Branch.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\branch\entity\UserBranch.java
+F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\branch\repository\BranchRepository.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\branch\repository\UserBranchRepository.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\CarRentalApplication.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\dto\ApiResponse.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\BadRequestException.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\GlobalExceptionHandler.java
+F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\InvalidOperationException.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\ResourceNotFoundException.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\TenantAccessDeniedException.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\config\SecurityConfig.java

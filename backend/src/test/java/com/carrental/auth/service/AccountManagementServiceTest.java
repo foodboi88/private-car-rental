@@ -1,21 +1,29 @@
 package com.carrental.auth.service;
 
 import com.carrental.auth.dto.AccountResponseDTO;
+import com.carrental.auth.dto.RoleSwapRequestDTO;
 import com.carrental.auth.entity.User;
 import com.carrental.auth.entity.UserRole;
 import com.carrental.auth.entity.UserTenant;
 import com.carrental.auth.repository.UserRepository;
 import com.carrental.auth.repository.UserTenantRepository;
+import com.carrental.branch.entity.Branch;
 import com.carrental.branch.entity.UserBranch;
+import com.carrental.branch.repository.BranchRepository;
 import com.carrental.branch.repository.UserBranchRepository;
+import com.carrental.common.exception.InvalidOperationException;
+import com.carrental.common.exception.ResourceNotFoundException;
+import com.carrental.common.exception.TenantAccessDeniedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,6 +41,9 @@ class AccountManagementServiceTest {
     @Mock
     private UserBranchRepository userBranchRepository;
 
+    @Mock
+    private BranchRepository branchRepository;
+
     private AccountManagementService accountManagementService;
 
     @BeforeEach
@@ -40,7 +51,8 @@ class AccountManagementServiceTest {
         accountManagementService = new AccountManagementService(
                 userRepository,
                 userTenantRepository,
-                userBranchRepository
+                userBranchRepository,
+                branchRepository
         );
     }
 
@@ -96,5 +108,103 @@ class AccountManagementServiceTest {
     @Test
     void should_throwIllegalArgumentException_when_tenantIdIsNull() {
         assertThrows(IllegalArgumentException.class, () -> accountManagementService.listAccounts(null));
+    }
+
+    @Test
+    void should_swapRoleAndBranchesSuccessfully() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        UUID branch1 = UUID.randomUUID();
+        UUID branch2 = UUID.randomUUID();
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.STAFF)
+                .build();
+
+        Branch b1 = Branch.builder().id(branch1).tenantId(tenantId).build();
+        Branch b2 = Branch.builder().id(branch2).tenantId(tenantId).build();
+
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(3, List.of(branch1, branch2));
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+        when(branchRepository.findAllByTenantId(tenantId)).thenReturn(List.of(b1, b2));
+
+        accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request);
+
+        assertEquals(UserRole.SALE, ut.getRole());
+        verify(userTenantRepository).save(ut);
+        verify(userBranchRepository).deleteAllByUserIdAndTenantId(targetUserId, tenantId);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<UserBranch>> branchCaptor = ArgumentCaptor.forClass(List.class);
+        verify(userBranchRepository).saveAll(branchCaptor.capture());
+        List<UserBranch> savedBranches = branchCaptor.getValue();
+        assertEquals(2, savedBranches.size());
+        assertTrue(savedBranches.stream().anyMatch(b -> b.getBranchId().equals(branch1)));
+        assertTrue(savedBranches.stream().anyMatch(b -> b.getBranchId().equals(branch2)));
+    }
+
+    @Test
+    void should_throwInvalidOperationException_when_targetIsTenantAdmin() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(2, List.of());
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.TENANT_ADMIN)
+                .build();
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+
+        assertThrows(InvalidOperationException.class, () ->
+                accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request));
+    }
+
+    @Test
+    void should_throwInvalidOperationException_when_newRoleIsTenantAdmin() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(1, List.of());
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.STAFF)
+                .build();
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+
+        assertThrows(InvalidOperationException.class, () ->
+                accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request));
+    }
+
+    @Test
+    void should_throwTenantAccessDeniedException_when_branchesDoNotBelongToTenant() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        UUID otherTenantBranch = UUID.randomUUID();
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.STAFF)
+                .build();
+
+        Branch b1 = Branch.builder().id(UUID.randomUUID()).tenantId(tenantId).build();
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(3, List.of(otherTenantBranch));
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+        when(branchRepository.findAllByTenantId(tenantId)).thenReturn(List.of(b1));
+
+        assertThrows(TenantAccessDeniedException.class, () ->
+                accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request));
     }
 }

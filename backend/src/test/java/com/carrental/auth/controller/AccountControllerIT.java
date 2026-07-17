@@ -7,10 +7,13 @@ import com.carrental.auth.entity.UserTenant;
 import com.carrental.auth.repository.TenantRepository;
 import com.carrental.auth.repository.UserRepository;
 import com.carrental.auth.repository.UserTenantRepository;
+import com.carrental.branch.entity.Branch;
 import com.carrental.branch.entity.UserBranch;
+import com.carrental.branch.repository.BranchRepository;
 import com.carrental.branch.repository.UserBranchRepository;
 import com.carrental.security.JwtTokenProvider;
 import com.carrental.security.PasswordService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +26,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -48,33 +53,50 @@ class AccountControllerIT {
     private UserBranchRepository userBranchRepository;
 
     @Autowired
+    private BranchRepository branchRepository;
+
+    @Autowired
     private PasswordService passwordService;
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     private Tenant tenant;
+    private Tenant otherTenant;
     private User adminUser;
     private User staffUser;
+    private User otherTenantUser;
     private UUID branchId;
+    private UUID otherTenantBranchId;
 
     private String adminToken;
     private String staffToken;
 
     @BeforeEach
     void setUp() {
-        // Clean up database
+        // Clean up database in order of dependencies
         userBranchRepository.deleteAll();
+        branchRepository.deleteAll();
         userTenantRepository.deleteAll();
         tenantRepository.deleteAll();
         userRepository.deleteAll();
 
         String hashedPass = passwordService.encode("SecurePassword123!");
 
-        // 1. Create Tenant
+        // 1. Create Tenants
         tenant = tenantRepository.save(Tenant.builder()
                 .name("Test Tenant")
                 .domain("test.rentcar.vn")
+                .planTier("STANDARD")
+                .isActive(true)
+                .build());
+
+        otherTenant = tenantRepository.save(Tenant.builder()
+                .name("Other Tenant")
+                .domain("other.rentcar.vn")
                 .planTier("STANDARD")
                 .isActive(true)
                 .build());
@@ -96,6 +118,14 @@ class AccountControllerIT {
                 .isSuperAdmin(false)
                 .build());
 
+        otherTenantUser = userRepository.save(User.builder()
+                .email("other@test.com")
+                .passwordHash(hashedPass)
+                .fullName("Other Tenant User")
+                .isActive(true)
+                .isSuperAdmin(false)
+                .build());
+
         // 3. Create memberships
         userTenantRepository.save(UserTenant.builder()
                 .userId(adminUser.getId())
@@ -109,15 +139,39 @@ class AccountControllerIT {
                 .role(UserRole.STAFF)
                 .build());
 
-        // 4. Create branch and branch assignment
-        branchId = UUID.randomUUID();
+        userTenantRepository.save(UserTenant.builder()
+                .userId(otherTenantUser.getId())
+                .tenantId(otherTenant.getId())
+                .role(UserRole.STAFF)
+                .build());
+
+        // 4. Create branches
+        Branch branch = branchRepository.save(Branch.builder()
+                .tenantId(tenant.getId())
+                .name("Branch A")
+                .address("123 Main St")
+                .isCentral(true)
+                .isActive(true)
+                .build());
+        branchId = branch.getId();
+
+        Branch otherBranch = branchRepository.save(Branch.builder()
+                .tenantId(otherTenant.getId())
+                .name("Branch B")
+                .address("456 Other St")
+                .isCentral(true)
+                .isActive(true)
+                .build());
+        otherTenantBranchId = otherBranch.getId();
+
+        // 5. Create branch assignment
         userBranchRepository.save(UserBranch.builder()
                 .userId(staffUser.getId())
                 .tenantId(tenant.getId())
                 .branchId(branchId)
                 .build());
 
-        // 5. Generate Auth Tokens
+        // 6. Generate Auth Tokens
         adminToken = jwtTokenProvider.generateAccessToken(adminUser, tenant.getId(), UserRole.TENANT_ADMIN.name(), List.of());
         staffToken = jwtTokenProvider.generateAccessToken(staffUser, tenant.getId(), UserRole.STAFF.name(), List.of(branchId));
     }
@@ -155,5 +209,76 @@ class AccountControllerIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("Tenant context is required"));
+    }
+
+    @Test
+    void should_swapRoleAndBranchesSuccessfully_when_tenantAdminRequests() throws Exception {
+        com.carrental.auth.dto.RoleSwapRequestDTO body = new com.carrental.auth.dto.RoleSwapRequestDTO(3, List.of(branchId));
+
+        mockMvc.perform(put("/api/v1/accounts/" + staffUser.getId() + "/role")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Role and branch assignments updated successfully"));
+
+        // Verify database updates
+        UserTenant ut = userTenantRepository.findById(new UserTenant.UserTenantId(staffUser.getId(), tenant.getId())).orElseThrow();
+        assertEquals(UserRole.SALE, ut.getRole());
+
+        List<UserBranch> branches = userBranchRepository.findAllByUserIdAndTenantId(staffUser.getId(), tenant.getId());
+        assertEquals(1, branches.size());
+        assertEquals(branchId, branches.get(0).getBranchId());
+    }
+
+    @Test
+    void should_failWithForbidden_when_nonTenantAdminRequestsSwap() throws Exception {
+        com.carrental.auth.dto.RoleSwapRequestDTO body = new com.carrental.auth.dto.RoleSwapRequestDTO(3, List.of(branchId));
+
+        mockMvc.perform(put("/api/v1/accounts/" + staffUser.getId() + "/role")
+                        .header("Authorization", "Bearer " + staffToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void should_failWithBadRequest_when_targetIsTenantAdmin() throws Exception {
+        com.carrental.auth.dto.RoleSwapRequestDTO body = new com.carrental.auth.dto.RoleSwapRequestDTO(2, List.of(branchId));
+
+        mockMvc.perform(put("/api/v1/accounts/" + adminUser.getId() + "/role")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Cannot modify role or branch assignment of a Tenant Administrator"));
+    }
+
+    @Test
+    void should_failWithForbidden_when_targetUserBelongsToDifferentTenant() throws Exception {
+        com.carrental.auth.dto.RoleSwapRequestDTO body = new com.carrental.auth.dto.RoleSwapRequestDTO(2, List.of(branchId));
+
+        mockMvc.perform(put("/api/v1/accounts/" + otherTenantUser.getId() + "/role")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isNotFound()) // ResourceNotFoundException because user is not in current tenant
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void should_failWithForbidden_when_branchBelongsToDifferentTenant() throws Exception {
+        com.carrental.auth.dto.RoleSwapRequestDTO body = new com.carrental.auth.dto.RoleSwapRequestDTO(2, List.of(otherTenantBranchId));
+
+        mockMvc.perform(put("/api/v1/accounts/" + staffUser.getId() + "/role")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isForbidden()) // TenantAccessDeniedException because branch belongs to other tenant
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("One or more branches do not belong to this tenant"));
     }
 }

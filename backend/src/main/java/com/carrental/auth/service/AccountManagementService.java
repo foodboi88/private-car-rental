@@ -1,17 +1,26 @@
 package com.carrental.auth.service;
 
 import com.carrental.auth.dto.AccountResponseDTO;
+import com.carrental.auth.dto.RoleSwapRequestDTO;
 import com.carrental.auth.entity.User;
+import com.carrental.auth.entity.UserRole;
 import com.carrental.auth.entity.UserTenant;
 import com.carrental.auth.repository.UserRepository;
 import com.carrental.auth.repository.UserTenantRepository;
+import com.carrental.branch.entity.Branch;
 import com.carrental.branch.entity.UserBranch;
+import com.carrental.branch.repository.BranchRepository;
 import com.carrental.branch.repository.UserBranchRepository;
+import com.carrental.common.exception.InvalidOperationException;
+import com.carrental.common.exception.ResourceNotFoundException;
+import com.carrental.common.exception.TenantAccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -21,13 +30,16 @@ public class AccountManagementService {
     private final UserRepository userRepository;
     private final UserTenantRepository userTenantRepository;
     private final UserBranchRepository userBranchRepository;
+    private final BranchRepository branchRepository;
 
     public AccountManagementService(UserRepository userRepository,
                                     UserTenantRepository userTenantRepository,
-                                    UserBranchRepository userBranchRepository) {
+                                    UserBranchRepository userBranchRepository,
+                                    BranchRepository branchRepository) {
         this.userRepository = userRepository;
         this.userTenantRepository = userTenantRepository;
         this.userBranchRepository = userBranchRepository;
+        this.branchRepository = branchRepository;
     }
 
     public List<AccountResponseDTO> listAccounts(UUID tenantId) {
@@ -78,5 +90,57 @@ public class AccountManagementService {
         }
 
         return dtos;
+    }
+
+    @Transactional
+    public void swapRoleAndBranches(UUID tenantId, UUID targetUserId, RoleSwapRequestDTO request) {
+        if (tenantId == null || targetUserId == null || request == null) {
+            throw new IllegalArgumentException("Parameters must not be null");
+        }
+
+        // 1. Fetch the user's relationship with the tenant
+        UserTenant userTenant = userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found in the current tenant"));
+
+        // 2. Prevent modifying TENANT_ADMIN (role = 1)
+        if (userTenant.getRole() == UserRole.TENANT_ADMIN) {
+            throw new InvalidOperationException("Cannot modify role or branch assignment of a Tenant Administrator");
+        }
+
+        // 3. Convert and validate the new role
+        UserRole newRole = UserRole.fromValue(request.getRole());
+        if (newRole == UserRole.TENANT_ADMIN) {
+            throw new InvalidOperationException("Cannot promote employee to Tenant Administrator role");
+        }
+
+        // 4. Validate branch ownership (must all belong to this tenant)
+        if (request.getBranchIds() != null && !request.getBranchIds().isEmpty()) {
+            List<Branch> tenantBranches = branchRepository.findAllByTenantId(tenantId);
+            Set<UUID> tenantBranchIds = tenantBranches.stream()
+                    .map(Branch::getId)
+                    .collect(Collectors.toSet());
+
+            if (!tenantBranchIds.containsAll(request.getBranchIds())) {
+                throw new TenantAccessDeniedException("One or more branches do not belong to this tenant");
+            }
+        }
+
+        // 5. Update user tenant role
+        userTenant.setRole(newRole);
+        userTenantRepository.save(userTenant);
+
+        // 6. Update user branch mappings (delete all and save new)
+        userBranchRepository.deleteAllByUserIdAndTenantId(targetUserId, tenantId);
+
+        if (request.getBranchIds() != null && !request.getBranchIds().isEmpty()) {
+            List<UserBranch> newBranches = request.getBranchIds().stream()
+                    .map(branchId -> UserBranch.builder()
+                            .userId(targetUserId)
+                            .tenantId(tenantId)
+                            .branchId(branchId)
+                            .build())
+                    .toList();
+            userBranchRepository.saveAll(newBranches);
+        }
     }
 }

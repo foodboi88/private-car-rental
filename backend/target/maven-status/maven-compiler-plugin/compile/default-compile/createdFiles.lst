@@ -1,5 +1,6 @@
 com\carrental\tenant\TenantContext.class
 com\carrental\common\exception\BadRequestException.class
+com\carrental\auth\dto\RoleSwapRequestDTO.class
 com\carrental\auth\dto\LoginResponse$LoginResponseBuilder.class
 com\carrental\auth\dto\AccountResponseDTO$AccountResponseDTOBuilder.class
 com\carrental\auth\entity\Tenant.class
@@ -11,8 +12,10 @@ com\carrental\config\WebConfig.class
 com\carrental\security\TokenService.class
 com\carrental\auth\dto\LoginResponse$TenantDto$TenantDtoBuilder.class
 com\carrental\auth\entity\UserTenant.class
+com\carrental\branch\repository\BranchRepository.class
 com\carrental\common\exception\TenantAccessDeniedException.class
 com\carrental\auth\entity\UserTenant$UserTenantId.class
+com\carrental\common\exception\InvalidOperationException.class
 com\carrental\security\JwtTokenProvider.class
 com\carrental\auth\converter\RoleConverter.class
 com\carrental\auth\dto\TenantOption.class

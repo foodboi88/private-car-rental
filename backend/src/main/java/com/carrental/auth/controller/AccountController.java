@@ -7,9 +7,7 @@ import com.carrental.common.exception.BadRequestException;
 import com.carrental.tenant.TenantContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -34,5 +32,19 @@ public class AccountController {
 
         List<AccountResponseDTO> accounts = accountManagementService.listAccounts(tenantId);
         return ResponseEntity.ok(ApiResponse.success(accounts, "Accounts retrieved successfully"));
+    }
+
+    @PutMapping("/{id}/role")
+    public ResponseEntity<ApiResponse<Void>> swapRoleAndBranches(
+            @PathVariable("id") UUID targetUserId,
+            @jakarta.validation.Valid @RequestBody com.carrental.auth.dto.RoleSwapRequestDTO request) {
+
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BadRequestException("Tenant context is required");
+        }
+
+        accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request);
+        return ResponseEntity.ok(ApiResponse.success(null, "Role and branch assignments updated successfully"));
     }
 }

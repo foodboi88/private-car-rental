@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface UserBranchRepository extends JpaRepository<UserBranch, UserBranch.UserBranchId> {
     List<UserBranch> findAllByUserIdAndTenantId(UUID userId, UUID tenantId);
     List<UserBranch> findAllByTenantId(UUID tenantId);
+    void deleteAllByUserIdAndTenantId(UUID userId, UUID tenantId);
 }
