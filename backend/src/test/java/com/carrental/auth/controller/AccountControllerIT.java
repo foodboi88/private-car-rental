@@ -281,4 +281,51 @@ class AccountControllerIT {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("One or more branches do not belong to this tenant"));
     }
+
+    @Test
+    void should_toggleAccountStatusSuccessfully_when_tenantAdminRequests() throws Exception {
+        com.carrental.auth.dto.LockAccountRequestDTO body = new com.carrental.auth.dto.LockAccountRequestDTO(false);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/accounts/" + staffUser.getId() + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").value("Account status updated successfully"));
+
+        // 1. Verify in database
+        User user = userRepository.findById(staffUser.getId()).orElseThrow();
+        assertFalse(user.isActive());
+
+        mockMvc.perform(get("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + staffToken)
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void should_failWithBadRequest_when_adminTogglesSelf() throws Exception {
+        com.carrental.auth.dto.LockAccountRequestDTO body = new com.carrental.auth.dto.LockAccountRequestDTO(false);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/accounts/" + adminUser.getId() + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Cannot lock your own account"));
+    }
+
+    @Test
+    void should_failWithForbidden_when_nonTenantAdminRequestsStatusToggle() throws Exception {
+        com.carrental.auth.dto.LockAccountRequestDTO body = new com.carrental.auth.dto.LockAccountRequestDTO(false);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/accounts/" + staffUser.getId() + "/status")
+                        .header("Authorization", "Bearer " + staffToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
 }

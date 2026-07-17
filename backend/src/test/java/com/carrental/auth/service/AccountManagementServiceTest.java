@@ -207,4 +207,89 @@ class AccountManagementServiceTest {
         assertThrows(TenantAccessDeniedException.class, () ->
                 accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request));
     }
+
+    @Test
+    void should_toggleAccountStatusSuccessfully() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        com.carrental.auth.dto.LockAccountRequestDTO request = new com.carrental.auth.dto.LockAccountRequestDTO(false);
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.STAFF)
+                .build();
+
+        User targetUser = User.builder()
+                .id(targetUserId)
+                .email("staff@test.com")
+                .isActive(true)
+                .build();
+
+        // Mock current authenticated user as someone else (different email)
+        org.springframework.security.core.Authentication auth = mock(org.springframework.security.core.Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("admin@test.com");
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+        when(userRepository.findById(targetUserId)).thenReturn(Optional.of(targetUser));
+
+        try {
+            accountManagementService.toggleAccountStatus(tenantId, targetUserId, request);
+            assertFalse(targetUser.isActive());
+            verify(userRepository).save(targetUser);
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void should_throwInvalidOperationException_when_lockingSelf() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        com.carrental.auth.dto.LockAccountRequestDTO request = new com.carrental.auth.dto.LockAccountRequestDTO(false);
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.TENANT_ADMIN)
+                .build();
+
+        User currentUser = User.builder()
+                .id(targetUserId)
+                .email("admin@test.com")
+                .isActive(true)
+                .build();
+
+        org.springframework.security.core.Authentication auth = mock(org.springframework.security.core.Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("admin@test.com");
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+        when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(currentUser));
+
+        try {
+            assertThrows(InvalidOperationException.class, () ->
+                    accountManagementService.toggleAccountStatus(tenantId, targetUserId, request));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void should_throwResourceNotFoundException_when_userNotInTenant() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        com.carrental.auth.dto.LockAccountRequestDTO request = new com.carrental.auth.dto.LockAccountRequestDTO(false);
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () ->
+                accountManagementService.toggleAccountStatus(tenantId, targetUserId, request));
+    }
 }

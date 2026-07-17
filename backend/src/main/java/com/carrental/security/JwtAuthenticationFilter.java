@@ -1,5 +1,7 @@
 package com.carrental.security;
 
+import com.carrental.auth.entity.User;
+import com.carrental.auth.repository.UserRepository;
 import com.carrental.tenant.TenantContext;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -20,9 +22,11 @@ import java.util.stream.Collectors;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider) {
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, UserRepository userRepository) {
         this.tokenProvider = tokenProvider;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -35,6 +39,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 Claims claims = tokenProvider.getClaims(jwt);
                 String email = claims.getSubject();
+
+                // Lock check: check if the user exists and is active
+                User user = userRepository.findByEmail(email).orElse(null);
+                if (user == null || !user.isActive()) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+
                 String role = claims.get("role", String.class);
                 String tenantIdStr = claims.get("tenant_id", String.class);
                 List<?> branchIdsList = claims.get("branch_ids", List.class);

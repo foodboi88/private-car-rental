@@ -2,6 +2,7 @@ F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\controller\AuthController.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\converter\RoleConverter.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\AccountResponseDTO.java
+F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\LockAccountRequestDTO.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\LoginRequest.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\LoginResponse.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\auth\dto\RoleSwapRequestDTO.java

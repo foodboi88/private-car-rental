@@ -47,4 +47,18 @@ public class AccountController {
         accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request);
         return ResponseEntity.ok(ApiResponse.success(null, "Role and branch assignments updated successfully"));
     }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ApiResponse<Void>> toggleAccountStatus(
+            @PathVariable("id") UUID targetUserId,
+            @jakarta.validation.Valid @RequestBody com.carrental.auth.dto.LockAccountRequestDTO request) {
+
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BadRequestException("Tenant context is required");
+        }
+
+        accountManagementService.toggleAccountStatus(tenantId, targetUserId, request);
+        return ResponseEntity.ok(ApiResponse.success(null, "Account status updated successfully"));
+    }
 }

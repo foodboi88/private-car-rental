@@ -143,4 +143,31 @@ public class AccountManagementService {
             userBranchRepository.saveAll(newBranches);
         }
     }
+
+    @Transactional
+    public void toggleAccountStatus(UUID tenantId, UUID targetUserId, com.carrental.auth.dto.LockAccountRequestDTO request) {
+        if (tenantId == null || targetUserId == null || request == null) {
+            throw new IllegalArgumentException("Parameters must not be null");
+        }
+
+        // 1. Fetch the target user tenant mapping to verify they belong to this tenant
+        userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found in the current tenant"));
+
+        // 2. Fetch current authenticated user to prevent self-locking
+        org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            String currentEmail = auth.getName();
+            User currentUser = userRepository.findByEmail(currentEmail).orElse(null);
+            if (currentUser != null && currentUser.getId().equals(targetUserId)) {
+                throw new InvalidOperationException("Cannot lock your own account");
+            }
+        }
+
+        // 3. Update active status on the User entity
+        User targetUser = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        targetUser.setActive(request.getIsActive());
+        userRepository.save(targetUser);
+    }
 }
