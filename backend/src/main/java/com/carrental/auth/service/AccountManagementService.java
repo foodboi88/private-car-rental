@@ -14,6 +14,9 @@ import com.carrental.branch.repository.UserBranchRepository;
 import com.carrental.common.exception.InvalidOperationException;
 import com.carrental.common.exception.ResourceNotFoundException;
 import com.carrental.common.exception.TenantAccessDeniedException;
+import com.carrental.common.exception.BadRequestException;
+import com.carrental.auth.dto.CreateAccountRequestDTO;
+import com.carrental.security.PasswordService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,15 +35,23 @@ public class AccountManagementService {
     private final UserTenantRepository userTenantRepository;
     private final UserBranchRepository userBranchRepository;
     private final BranchRepository branchRepository;
+    private final PasswordService passwordService;
 
     public AccountManagementService(UserRepository userRepository,
                                     UserTenantRepository userTenantRepository,
                                     UserBranchRepository userBranchRepository,
-                                    BranchRepository branchRepository) {
+                                    BranchRepository branchRepository,
+                                    PasswordService passwordService) {
         this.userRepository = userRepository;
         this.userTenantRepository = userTenantRepository;
         this.userBranchRepository = userBranchRepository;
         this.branchRepository = branchRepository;
+        this.passwordService = passwordService;
+    }
+
+    @Transactional
+    public AccountResponseDTO createAccount(UUID tenantId, CreateAccountRequestDTO request) {
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     public List<AccountResponseDTO> listAccounts(UUID tenantId) {
