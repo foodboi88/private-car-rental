@@ -23,12 +23,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.carrental.auth.dto.CreateAccountRequestDTO;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -327,5 +329,157 @@ class AccountControllerIT {
                         .content(objectMapper.writeValueAsString(body)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void should_createStaffAccountSuccessfully_when_tenantAdminRequests() throws Exception {
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "newstaff@test.com", "Password123", "New Staff Member", "0987654321", 2, List.of(branchId)
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.email").value("newstaff@test.com"))
+                .andExpect(jsonPath("$.data.fullName").value("New Staff Member"))
+                .andExpect(jsonPath("$.data.phone").value("0987654321"))
+                .andExpect(jsonPath("$.data.role").value(2))
+                .andExpect(jsonPath("$.data.isActive").value(true))
+                .andExpect(jsonPath("$.data.branchIds[0]").value(branchId.toString()));
+
+        // Verify DB state
+        User user = userRepository.findByEmail("newstaff@test.com").orElseThrow();
+        assertTrue(passwordService.matches("Password123", user.getPasswordHash()));
+        
+        UserTenant ut = userTenantRepository.findById(new UserTenant.UserTenantId(user.getId(), tenant.getId())).orElseThrow();
+        assertEquals(UserRole.STAFF, ut.getRole());
+
+        List<UserBranch> branches = userBranchRepository.findAllByUserIdAndTenantId(user.getId(), tenant.getId());
+        assertEquals(1, branches.size());
+        assertEquals(branchId, branches.get(0).getBranchId());
+    }
+
+    @Test
+    void should_createSaleAccountSuccessfully_when_tenantAdminRequests() throws Exception {
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "newsale@test.com", "Password123", "New Sale Member", "0987654321", 3, List.of()
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.email").value("newsale@test.com"))
+                .andExpect(jsonPath("$.data.role").value(3))
+                .andExpect(jsonPath("$.data.branchIds.length()").value(0));
+
+        // Verify DB state
+        User user = userRepository.findByEmail("newsale@test.com").orElseThrow();
+        UserTenant ut = userTenantRepository.findById(new UserTenant.UserTenantId(user.getId(), tenant.getId())).orElseThrow();
+        assertEquals(UserRole.SALE, ut.getRole());
+
+        List<UserBranch> branches = userBranchRepository.findAllByUserIdAndTenantId(user.getId(), tenant.getId());
+        assertTrue(branches.isEmpty());
+    }
+
+    @Test
+    void should_failWithForbidden_when_nonTenantAdminRequestsCreation() throws Exception {
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "otherstaff@test.com", "Password123", "New Staff", "0987654321", 2, List.of(branchId)
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + staffToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void should_failWithBadRequest_when_requestBodyIsInvalid() throws Exception {
+        // Invalid email format, weak password, invalid phone length, role not 2 or 3
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "bad-email", "simple", "", "12345", 1, List.of()
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void should_failWithBadRequest_when_staffAssignedToNoBranches() throws Exception {
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "staff-nobranch@test.com", "Password123", "Staff No Branch", "0987654321", 2, List.of()
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Staff account must be assigned to at least one branch"));
+    }
+
+    @Test
+    void should_failWithBadRequest_when_saleAssignedToBranches() throws Exception {
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "sale-withbranch@test.com", "Password123", "Sale With Branch", "0987654321", 3, List.of(branchId)
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Sale account must not be assigned to any branch"));
+    }
+
+    @Test
+    void should_failWithBadRequest_when_emailAlreadyExistsInTenant() throws Exception {
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "staff@test.com", "Password123", "Duplicate Staff", "0987654321", 2, List.of(branchId)
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Account with this email already exists in your organization"));
+    }
+
+    @Test
+    void should_linkExistingAccount_when_emailExistsInSystemButNotInTenant() throws Exception {
+        // user exists under other tenant (otherTenantUser: other@test.com)
+        CreateAccountRequestDTO body = new CreateAccountRequestDTO(
+                "other@test.com", "Password123", "Other Link", "0987654321", 2, List.of(branchId)
+        );
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.email").value("other@test.com"))
+                .andExpect(jsonPath("$.data.fullName").value("Other Tenant User")) // Name is NOT changed
+                .andExpect(jsonPath("$.data.role").value(2));
+
+        // Verify linked mapping
+        UserTenant ut = userTenantRepository.findById(new UserTenant.UserTenantId(otherTenantUser.getId(), tenant.getId())).orElseThrow();
+        assertEquals(UserRole.STAFF, ut.getRole());
     }
 }
