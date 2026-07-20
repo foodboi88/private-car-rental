@@ -14,6 +14,9 @@ import com.carrental.branch.repository.UserBranchRepository;
 import com.carrental.common.exception.InvalidOperationException;
 import com.carrental.common.exception.ResourceNotFoundException;
 import com.carrental.common.exception.TenantAccessDeniedException;
+import com.carrental.common.exception.BadRequestException;
+import com.carrental.auth.dto.CreateAccountRequestDTO;
+import com.carrental.security.PasswordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +47,9 @@ class AccountManagementServiceTest {
     @Mock
     private BranchRepository branchRepository;
 
+    @Mock
+    private PasswordService passwordService;
+
     private AccountManagementService accountManagementService;
 
     @BeforeEach
@@ -52,7 +58,8 @@ class AccountManagementServiceTest {
                 userRepository,
                 userTenantRepository,
                 userBranchRepository,
-                branchRepository
+                branchRepository,
+                passwordService
         );
     }
 
@@ -291,5 +298,175 @@ class AccountManagementServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () ->
                 accountManagementService.toggleAccountStatus(tenantId, targetUserId, request));
+    }
+
+    @Test
+    void should_createStaffAccountSuccessfully() {
+        UUID tenantId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "newstaff@test.com", "password123", "New Staff", "0987654321", 2, List.of(branchId)
+        );
+
+        Branch branch = Branch.builder().id(branchId).tenantId(tenantId).build();
+
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
+        when(branchRepository.findAllByTenantId(tenantId)).thenReturn(List.of(branch));
+        when(passwordService.encode("password123")).thenReturn("hashedPassword");
+        
+        // Mock save user to return user with ID
+        UUID generatedUserId = UUID.randomUUID();
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User u = invocation.getArgument(0);
+            return User.builder()
+                    .id(generatedUserId)
+                    .email(u.getEmail())
+                    .fullName(u.getFullName())
+                    .phone(u.getPhone())
+                    .isActive(u.isActive())
+                    .passwordHash(u.getPasswordHash())
+                    .build();
+        });
+
+        AccountResponseDTO response = accountManagementService.createAccount(tenantId, request);
+
+        assertNotNull(response);
+        assertEquals(generatedUserId, response.getUserId());
+        assertEquals("newstaff@test.com", response.getEmail());
+        assertEquals(2, response.getRole());
+        assertEquals(1, response.getBranchIds().size());
+        assertEquals(branchId, response.getBranchIds().get(0));
+
+        verify(userRepository).save(any(User.class));
+        verify(userTenantRepository).save(any(UserTenant.class));
+        verify(userBranchRepository).saveAll(anyList());
+    }
+
+    @Test
+    void should_createSaleAccountSuccessfully() {
+        UUID tenantId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "newsale@test.com", "password123", "New Sale", "0987654321", 3, List.of()
+        );
+
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.empty());
+        when(passwordService.encode("password123")).thenReturn("hashedPassword");
+        
+        UUID generatedUserId = UUID.randomUUID();
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User u = invocation.getArgument(0);
+            return User.builder()
+                    .id(generatedUserId)
+                    .email(u.getEmail())
+                    .fullName(u.getFullName())
+                    .phone(u.getPhone())
+                    .isActive(u.isActive())
+                    .passwordHash(u.getPasswordHash())
+                    .build();
+        });
+
+        AccountResponseDTO response = accountManagementService.createAccount(tenantId, request);
+
+        assertNotNull(response);
+        assertEquals(generatedUserId, response.getUserId());
+        assertEquals("newsale@test.com", response.getEmail());
+        assertEquals(3, response.getRole());
+        assertTrue(response.getBranchIds().isEmpty());
+
+        verify(userRepository).save(any(User.class));
+        verify(userTenantRepository).save(any(UserTenant.class));
+        verify(userBranchRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void should_throwBadRequestException_when_emailAlreadyExistsInTenant() {
+        UUID tenantId = UUID.randomUUID();
+        UUID existingUserId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "exist@test.com", "password123", "Existing", "0987654321", 2, List.of(UUID.randomUUID())
+        );
+
+        User existingUser = User.builder().id(existingUserId).email("exist@test.com").build();
+        UserTenant ut = UserTenant.builder().userId(existingUserId).tenantId(tenantId).build();
+
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(existingUser));
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(existingUserId, tenantId))).thenReturn(Optional.of(ut));
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () ->
+                accountManagementService.createAccount(tenantId, request));
+        assertEquals("Account with this email already exists in your organization", ex.getMessage());
+    }
+
+    @Test
+    void should_linkExistingAccount_when_emailExistsInSystemButNotInTenant() {
+        UUID tenantId = UUID.randomUUID();
+        UUID existingUserId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "exist@test.com", "password123", "Existing", "0987654321", 2, List.of(branchId)
+        );
+
+        User existingUser = User.builder().id(existingUserId).email("exist@test.com").isActive(true).fullName("Original Name").phone("0123456789").build();
+        Branch branch = Branch.builder().id(branchId).tenantId(tenantId).build();
+
+        when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(existingUser));
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(existingUserId, tenantId))).thenReturn(Optional.empty());
+        when(branchRepository.findAllByTenantId(tenantId)).thenReturn(List.of(branch));
+
+        AccountResponseDTO response = accountManagementService.createAccount(tenantId, request);
+
+        assertNotNull(response);
+        assertEquals(existingUserId, response.getUserId());
+        assertEquals("exist@test.com", response.getEmail());
+        assertEquals(2, response.getRole());
+        assertEquals(1, response.getBranchIds().size());
+
+        // Password service and user save should NOT be called
+        verify(passwordService, never()).encode(anyString());
+        verify(userRepository, never()).save(any(User.class));
+        
+        // Link mapping should be created
+        verify(userTenantRepository).save(any(UserTenant.class));
+        verify(userBranchRepository).saveAll(anyList());
+    }
+
+    @Test
+    void should_throwBadRequestException_when_staffAssignedToNoBranches() {
+        UUID tenantId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "staff@test.com", "password123", "Staff", "0987654321", 2, List.of()
+        );
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () ->
+                accountManagementService.createAccount(tenantId, request));
+        assertEquals("Staff account must be assigned to at least one branch", ex.getMessage());
+    }
+
+    @Test
+    void should_throwBadRequestException_when_saleAssignedToBranches() {
+        UUID tenantId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "sale@test.com", "password123", "Sale", "0987654321", 3, List.of(UUID.randomUUID())
+        );
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () ->
+                accountManagementService.createAccount(tenantId, request));
+        assertEquals("Sale account must not be assigned to any branch", ex.getMessage());
+    }
+
+    @Test
+    void should_throwTenantAccessDeniedException_when_branchDoesNotBelongToTenant() {
+        UUID tenantId = UUID.randomUUID();
+        UUID unownedBranchId = UUID.randomUUID();
+        CreateAccountRequestDTO request = new CreateAccountRequestDTO(
+                "staff@test.com", "password123", "Staff", "0987654321", 2, List.of(unownedBranchId)
+        );
+
+        Branch ownedBranch = Branch.builder().id(UUID.randomUUID()).tenantId(tenantId).build();
+
+        when(branchRepository.findAllByTenantId(tenantId)).thenReturn(List.of(ownedBranch));
+
+        assertThrows(TenantAccessDeniedException.class, () ->
+                accountManagementService.createAccount(tenantId, request));
     }
 }
