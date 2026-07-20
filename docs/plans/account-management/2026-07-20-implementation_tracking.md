@@ -24,8 +24,8 @@ Started at: 2026/07/20 16:12:00
 | ID | Task | Group | Depends on | Status | TDD Phase | Sub-agent | Files touched | Commit | Notes |
 |----|------|-------|------------|--------|-----------|-----------|---------------|--------|-------|
 | TASK-001 | Create Request DTO | A | [] | Done | - | - | backend/src/main/java/com/carrental/auth/dto/CreateAccountRequestDTO.java | 713810e | - |
-| TASK-002 | Service Layer Implementation | B | [TASK-001] | Not started | - | - | backend/src/main/java/com/carrental/auth/service/AccountManagementService.java | - | - |
-| TASK-003 | Service Layer Unit Tests | B | [TASK-001] | In progress | RED | - | backend/src/test/java/com/carrental/auth/service/AccountManagementServiceTest.java | af3c570 | - |
+| TASK-002 | Service Layer Implementation | B | [TASK-001] | Done | - | - | backend/src/main/java/com/carrental/auth/service/AccountManagementService.java | 877401f | - |
+| TASK-003 | Service Layer Unit Tests | B | [TASK-001] | Done | GREEN | - | backend/src/test/java/com/carrental/auth/service/AccountManagementServiceTest.java | 877401f | - |
 | TASK-004 | Controller Layer Endpoint | C | [TASK-002] | Not started | - | - | backend/src/main/java/com/carrental/auth/controller/AccountController.java | - | - |
 | TASK-005 | Controller Integration Tests | C | [TASK-003, TASK-004] | Not started | - | - | backend/src/test/java/com/carrental/auth/controller/AccountControllerTest.java | - | - |
 
@@ -33,8 +33,8 @@ Started at: 2026/07/20 16:12:00
 | Group | Tasks | Status | Started | Finished | Gate approved |
 |-------|-------|--------|---------|----------|---------------|
 | A | [TASK-001] | Finished | 2026-07-20 16:12 | 2026-07-20 16:15 | Yes |
-| B | [TASK-002, TASK-003] | Running | 2026-07-20 16:15 | - | - |
-| C | [TASK-004, TASK-005] | Pending (waits B) | - | - | - |
+| B | [TASK-002, TASK-003] | Finished | 2026-07-20 16:15 | 2026-07-20 16:45 | Yes |
+| C | [TASK-004, TASK-005] | Running | 2026-07-20 16:45 | - | - |
 
 ## Open Questions / Risks
 | # | Question | Status | Resolution |
@@ -46,4 +46,5 @@ Started at: 2026/07/20 16:12:00
 |-----------|-------|--------|
 | 2026-07-20 16:12 | Tracking document created | Scope confirmed, entering Implementation |
 | 2026-07-20 16:15 | TASK-001 completed | CreateAccountRequestDTO created and committed |
+| 2026-07-20 16:45 | TASK-002 & TASK-003 completed | Service layer and unit tests completed and passing |
 
