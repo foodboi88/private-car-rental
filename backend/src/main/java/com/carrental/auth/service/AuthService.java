@@ -29,12 +29,12 @@ public class AuthService {
     private final TokenService tokenService;
 
     public AuthService(UserRepository userRepository,
-                       TenantRepository tenantRepository,
-                       UserTenantRepository userTenantRepository,
-                       UserBranchRepository userBranchRepository,
-                       PasswordService passwordService,
-                       JwtTokenProvider jwtTokenProvider,
-                       TokenService tokenService) {
+            TenantRepository tenantRepository,
+            UserTenantRepository userTenantRepository,
+            UserBranchRepository userBranchRepository,
+            PasswordService passwordService,
+            JwtTokenProvider jwtTokenProvider,
+            TokenService tokenService) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.userTenantRepository = userTenantRepository;
@@ -92,10 +92,12 @@ public class AuthService {
                 throw new TenantAccessDeniedException("Tenant organization is suspended");
             }
 
-            List<UserBranch> userBranches = userBranchRepository.findAllByUserIdAndTenantId(user.getId(), tenant.getId());
+            List<UserBranch> userBranches = userBranchRepository.findAllByUserIdAndTenantId(user.getId(),
+                    tenant.getId());
             List<UUID> branchIds = userBranches.stream().map(UserBranch::getBranchId).toList();
 
-            String accessToken = jwtTokenProvider.generateAccessToken(user, tenant.getId(), ut.getRole().name(), branchIds);
+            String accessToken = jwtTokenProvider.generateAccessToken(user, tenant.getId(), ut.getRole().name(),
+                    branchIds);
             String refreshToken = jwtTokenProvider.generateRefreshToken(user);
             tokenService.saveRefreshToken(user.getId(), refreshToken);
 
