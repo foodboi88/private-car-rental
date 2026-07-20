@@ -118,7 +118,7 @@ class AccountManagementServiceTest {
     }
 
     @Test
-    void should_swapRoleAndBranchesSuccessfully() {
+    void should_swapRoleAndBranchesSuccessfully_when_roleIsStaffWithBranches() {
         UUID tenantId = UUID.randomUUID();
         UUID targetUserId = UUID.randomUUID();
         UUID branch1 = UUID.randomUUID();
@@ -127,13 +127,13 @@ class AccountManagementServiceTest {
         UserTenant ut = UserTenant.builder()
                 .userId(targetUserId)
                 .tenantId(tenantId)
-                .role(UserRole.STAFF)
+                .role(UserRole.SALE)
                 .build();
 
         Branch b1 = Branch.builder().id(branch1).tenantId(tenantId).build();
         Branch b2 = Branch.builder().id(branch2).tenantId(tenantId).build();
 
-        RoleSwapRequestDTO request = new RoleSwapRequestDTO(3, List.of(branch1, branch2));
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(2, List.of(branch1, branch2));
 
         when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
                 .thenReturn(Optional.of(ut));
@@ -141,7 +141,7 @@ class AccountManagementServiceTest {
 
         accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request);
 
-        assertEquals(UserRole.SALE, ut.getRole());
+        assertEquals(UserRole.STAFF, ut.getRole());
         verify(userTenantRepository).save(ut);
         verify(userBranchRepository).deleteAllByUserIdAndTenantId(targetUserId, tenantId);
 
@@ -152,6 +152,69 @@ class AccountManagementServiceTest {
         assertEquals(2, savedBranches.size());
         assertTrue(savedBranches.stream().anyMatch(b -> b.getBranchId().equals(branch1)));
         assertTrue(savedBranches.stream().anyMatch(b -> b.getBranchId().equals(branch2)));
+    }
+
+    @Test
+    void should_swapRoleAndBranchesSuccessfully_when_roleIsSaleWithNoBranches() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.STAFF)
+                .build();
+
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(3, List.of());
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+
+        accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request);
+
+        assertEquals(UserRole.SALE, ut.getRole());
+        verify(userTenantRepository).save(ut);
+        verify(userBranchRepository).deleteAllByUserIdAndTenantId(targetUserId, tenantId);
+        verify(userBranchRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void should_throwBadRequestException_when_swapToStaffWithoutBranches() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(2, List.of());
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.SALE)
+                .build();
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+
+        assertThrows(BadRequestException.class, () ->
+                accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request));
+    }
+
+    @Test
+    void should_throwBadRequestException_when_swapToSaleWithBranches() {
+        UUID tenantId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(3, List.of(branchId));
+
+        UserTenant ut = UserTenant.builder()
+                .userId(targetUserId)
+                .tenantId(tenantId)
+                .role(UserRole.STAFF)
+                .build();
+
+        when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
+                .thenReturn(Optional.of(ut));
+
+        assertThrows(BadRequestException.class, () ->
+                accountManagementService.swapRoleAndBranches(tenantId, targetUserId, request));
     }
 
     @Test
@@ -201,11 +264,11 @@ class AccountManagementServiceTest {
         UserTenant ut = UserTenant.builder()
                 .userId(targetUserId)
                 .tenantId(tenantId)
-                .role(UserRole.STAFF)
+                .role(UserRole.SALE)
                 .build();
 
         Branch b1 = Branch.builder().id(UUID.randomUUID()).tenantId(tenantId).build();
-        RoleSwapRequestDTO request = new RoleSwapRequestDTO(3, List.of(otherTenantBranch));
+        RoleSwapRequestDTO request = new RoleSwapRequestDTO(2, List.of(otherTenantBranch));
 
         when(userTenantRepository.findById(new UserTenant.UserTenantId(targetUserId, tenantId)))
                 .thenReturn(Optional.of(ut));

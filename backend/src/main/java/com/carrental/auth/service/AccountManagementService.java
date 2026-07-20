@@ -206,14 +206,27 @@ public class AccountManagementService {
             throw new InvalidOperationException("Cannot promote employee to Tenant Administrator role");
         }
 
+        List<UUID> branchIds = request.getBranchIds();
+        List<UUID> distinctBranchIds = branchIds == null ? List.of() : branchIds.stream().distinct().toList();
+
+        if (newRole == UserRole.STAFF) {
+            if (distinctBranchIds.isEmpty()) {
+                throw new BadRequestException("Staff account must be assigned to at least one branch");
+            }
+        } else if (newRole == UserRole.SALE) {
+            if (!distinctBranchIds.isEmpty()) {
+                throw new BadRequestException("Sale account must not be assigned to any branch");
+            }
+        }
+
         // 4. Validate branch ownership (must all belong to this tenant)
-        if (request.getBranchIds() != null && !request.getBranchIds().isEmpty()) {
+        if (!distinctBranchIds.isEmpty()) {
             List<Branch> tenantBranches = branchRepository.findAllByTenantId(tenantId);
             Set<UUID> tenantBranchIds = tenantBranches.stream()
                     .map(Branch::getId)
                     .collect(Collectors.toSet());
 
-            if (!tenantBranchIds.containsAll(request.getBranchIds())) {
+            if (!tenantBranchIds.containsAll(distinctBranchIds)) {
                 throw new TenantAccessDeniedException("One or more branches do not belong to this tenant");
             }
         }
@@ -225,8 +238,8 @@ public class AccountManagementService {
         // 6. Update user branch mappings (delete all and save new)
         userBranchRepository.deleteAllByUserIdAndTenantId(targetUserId, tenantId);
 
-        if (request.getBranchIds() != null && !request.getBranchIds().isEmpty()) {
-            List<UserBranch> newBranches = request.getBranchIds().stream()
+        if (!distinctBranchIds.isEmpty()) {
+            List<UserBranch> newBranches = distinctBranchIds.stream()
                     .map(branchId -> UserBranch.builder()
                             .userId(targetUserId)
                             .tenantId(tenantId)
