@@ -27,7 +27,7 @@ Started at: 2026/07/20 16:12:00
 | TASK-002 | Service Layer Implementation | B | [TASK-001] | Done | - | - | backend/src/main/java/com/carrental/auth/service/AccountManagementService.java | 877401f | - |
 | TASK-003 | Service Layer Unit Tests | B | [TASK-001] | Done | GREEN | - | backend/src/test/java/com/carrental/auth/service/AccountManagementServiceTest.java | 877401f | - |
 | TASK-004 | Controller Layer Endpoint | C | [TASK-002] | Not started | - | - | backend/src/main/java/com/carrental/auth/controller/AccountController.java | - | - |
-| TASK-005 | Controller Integration Tests | C | [TASK-003, TASK-004] | Not started | - | - | backend/src/test/java/com/carrental/auth/controller/AccountControllerTest.java | - | - |
+| TASK-005 | Controller Integration Tests | C | [TASK-003, TASK-004] | In progress | RED | - | backend/src/test/java/com/carrental/auth/controller/AccountControllerTest.java | 1566606 | - |
 
 ## Group Status
 | Group | Tasks | Status | Started | Finished | Gate approved |
