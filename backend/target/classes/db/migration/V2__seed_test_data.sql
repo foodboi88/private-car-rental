@@ -5,13 +5,13 @@ VALUES ('f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 'RentCar VN', 'rentcar.vn', 'PRO
 -- Seed Users
 -- Passwords:
 -- superadmin@saas-carrental.com -> SuperAdmin123! -> $2a$12$KkQZ8eG9pU4jCjY5l4n.WOHB4sX.1u3w2.wFvS87d3e6LzD6Hk.u2
--- admin@rentcar.com -> TenantAdmin123! -> $2a$12$RptDkE.9.FkK/W7fS5P5Lu8sL1m4M.O3w5.wFvS87d3e6LzD6Hk.u2
+-- admin@rentcar.com -> TenantAdmin123! -> $2a$12$eyObzPui2qGhhoEzIaY4PuDCqjfbkXB3g08BKXrlF9/3LeDgQQG1u
 -- manager@rentcar.com -> BranchManager123! -> $2a$12$DqtFkE.9.AkK/W7fS5P5Lu8sL1m4M.O3w5.wFvS87d3e6LzD6Hk.u2
 -- staff@rentcar.com -> Staff123! -> $2a$12$SptFkE.9.BkK/W7fS5P5Lu8sL1m4M.O3w5.wFvS87d3e6LzD6Hk.u2
 INSERT INTO users (id, email, password_hash, full_name, phone, avatar_url, is_active, is_super_admin)
 VALUES 
 ('5c4db3e0-05ea-4c4f-9e79-50c99aef5cb9', 'superadmin@saas-carrental.com', '$2a$12$KkQZ8eG9pU4jCjY5l4n.WOHB4sX.1u3w2.wFvS87d3e6LzD6Hk.u2', 'Super Administrator', '0901111111', NULL, true, true),
-('1a4db3e1-15ea-4c4f-9e79-50c99aef5cb9', 'admin@rentcar.com', '$2a$12$RptDkE.9.FkK/W7fS5P5Lu8sL1m4M.O3w5.wFvS87d3e6LzD6Hk.u2', 'RentCar Admin', '0902222222', NULL, true, false),
+('1a4db3e1-15ea-4c4f-9e79-50c99aef5cb9', 'admin@rentcar.com', '$2a$12$eyObzPui2qGhhoEzIaY4PuDCqjfbkXB3g08BKXrlF9/3LeDgQQG1u', 'RentCar Admin', '0902222222', NULL, true, false),
 ('2b4db3e2-25ea-4c4f-9e79-50c99aef5cb9', 'manager@rentcar.com', '$2a$12$DqtFkE.9.AkK/W7fS5P5Lu8sL1m4M.O3w5.wFvS87d3e6LzD6Hk.u2', 'Hanoi Branch Manager', '0903333333', NULL, true, false),
 ('3c4db3e3-35ea-4c4f-9e79-50c99aef5cb9', 'staff@rentcar.com', '$2a$12$SptFkE.9.BkK/W7fS5P5Lu8sL1m4M.O3w5.wFvS87d3e6LzD6Hk.u2', 'Hanoi Branch Staff', '0904444444', NULL, true, false);
 
