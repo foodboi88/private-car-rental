@@ -26,15 +26,15 @@ Started at: 2026/07/20 16:12:00
 | TASK-001 | Create Request DTO | A | [] | Done | - | - | backend/src/main/java/com/carrental/auth/dto/CreateAccountRequestDTO.java | 713810e | - |
 | TASK-002 | Service Layer Implementation | B | [TASK-001] | Done | - | - | backend/src/main/java/com/carrental/auth/service/AccountManagementService.java | 877401f | - |
 | TASK-003 | Service Layer Unit Tests | B | [TASK-001] | Done | GREEN | - | backend/src/test/java/com/carrental/auth/service/AccountManagementServiceTest.java | 877401f | - |
-| TASK-004 | Controller Layer Endpoint | C | [TASK-002] | Not started | - | - | backend/src/main/java/com/carrental/auth/controller/AccountController.java | - | - |
-| TASK-005 | Controller Integration Tests | C | [TASK-003, TASK-004] | In progress | RED | - | backend/src/test/java/com/carrental/auth/controller/AccountControllerTest.java | 1566606 | - |
+| TASK-004 | Controller Layer Endpoint | C | [TASK-002] | Done | - | - | backend/src/main/java/com/carrental/auth/controller/AccountController.java | 67447cf | - |
+| TASK-005 | Controller Integration Tests | C | [TASK-003, TASK-004] | Done | GREEN | - | backend/src/test/java/com/carrental/auth/controller/AccountControllerIT.java | 67447cf | - |
 
 ## Group Status
 | Group | Tasks | Status | Started | Finished | Gate approved |
 |-------|-------|--------|---------|----------|---------------|
 | A | [TASK-001] | Finished | 2026-07-20 16:12 | 2026-07-20 16:15 | Yes |
 | B | [TASK-002, TASK-003] | Finished | 2026-07-20 16:15 | 2026-07-20 16:45 | Yes |
-| C | [TASK-004, TASK-005] | Running | 2026-07-20 16:45 | - | - |
+| C | [TASK-004, TASK-005] | Finished | 2026-07-20 16:45 | 2026-07-20 16:55 | Yes |
 
 ## Open Questions / Risks
 | # | Question | Status | Resolution |
@@ -47,4 +47,5 @@ Started at: 2026/07/20 16:12:00
 | 2026-07-20 16:12 | Tracking document created | Scope confirmed, entering Implementation |
 | 2026-07-20 16:15 | TASK-001 completed | CreateAccountRequestDTO created and committed |
 | 2026-07-20 16:45 | TASK-002 & TASK-003 completed | Service layer and unit tests completed and passing |
+| 2026-07-20 16:55 | TASK-004 & TASK-005 completed | Controller endpoint and integration tests completed and passing |
 
