@@ -36,6 +36,7 @@ F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\commo
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\InvalidOperationException.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\ResourceNotFoundException.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\common\exception\TenantAccessDeniedException.java
+F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\config\OpenApiConfig.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\config\SecurityConfig.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\config\WebConfig.java
 F:\backend-training\private-car-rental\backend\src\main\java\com\carrental\security\JwtAuthenticationFilter.java
