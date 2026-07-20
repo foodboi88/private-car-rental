@@ -104,3 +104,43 @@ For now, see [Roadmap](docs/Roadmap.md) for the build plan.
 ```
  & '..\.tools\apache-maven-3.9.6\bin\mvn.cmd' spring-boot:run
 ```
+
+
+## Cài và chạy dự án bằng MVN
+Bước 1: Copy đường dẫn thư mục Maven
+Bạn hãy di chuyển thư mục chứa các file trong ảnh của bạn đến một nơi cố định trên máy tính để tránh lỡ tay xóa mất (Khuyên dùng: lưu vào ổ C hoặc D, ví dụ: C:\Program Files\apache-maven-3.9.6).
+Mở thư mục đó ra, click chuột vào thanh địa chỉ ở phía trên cùng của cửa sổ File Explorer để bôi đen toàn bộ đường dẫn (Ví dụ: C:\Program Files\apache-maven-3.9.6).
+Nhấn Ctrl + C để copy đường dẫn này.
+
+
+Bước 2: Mở cửa sổ Biến môi trường (Environment Variables)
+Nhấn phím Windows trên bàn phím (hoặc click nút Start ở góc màn hình).
+Gõ chữ: env hoặc environment
+Chọn dòng "Edit the system environment variables" (Chỉnh sửa các biến môi trường hệ thống).
+Click vào nút "Environment Variables..." ở góc dưới bên phải cửa sổ vừa hiện lên.
+
+
+Bước 3: Tạo biến hệ thống MAVEN_HOME
+Tại khung phía dưới có tên là System variables (Biến hệ thống), click vào nút New...
+Điền thông tin như sau:
+Variable name: MAVEN_HOME
+Variable value: Nhấn Ctrl + V để dán đường dẫn bạn đã copy ở Bước 1 vào.
+Nhấn OK.
+
+
+Bước 4: Cấu hình biến Path
+Vẫn tại khung System variables đó, cuộn xuống tìm dòng có tên là Path (hoặc PATH).
+Click chọn dòng đó và nhấn nút Edit...
+Cửa sổ mới hiện ra, click chọn nút New ở bên phải.
+Gõ chính xác dòng sau: %MAVEN_HOME%\bin
+Nhấn OK cho tất cả các cửa sổ để lưu lại cấu hình.
+
+
+Bước 5: Kiểm tra xem đã dùng được chưa
+Quan trọng: Bạn phải tắt toàn bộ các Terminal, VS Code hoặc Command Prompt đang mở đi (để hệ thống cập nhật cấu hình mới).
+Mở một Terminal hoặc VS Code mới lên, di chuyển vào thư mục /backend của dự án và chạy thử lệnh:
+cmd
+mvn spring-boot:run
+Hoặc kiểm tra phiên bản:
+cmd
+mvn -version
