@@ -29,7 +29,7 @@ CREATE TABLE users (
 CREATE TABLE user_tenants (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-    role VARCHAR(20) NOT NULL CHECK (role IN ('TENANT_ADMIN', 'BRANCH_MANAGER', 'STAFF')),
+    role INTEGER NOT NULL CHECK (role IN (1, 2, 3)),
     joined_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, tenant_id)
 );

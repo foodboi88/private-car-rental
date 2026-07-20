@@ -18,9 +18,9 @@ VALUES
 -- Seed User-Tenant Memberships
 INSERT INTO user_tenants (user_id, tenant_id, role)
 VALUES 
-('1a4db3e1-15ea-4c4f-9e79-50c99aef5cb9', 'f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 'TENANT_ADMIN'),
-('2b4db3e2-25ea-4c4f-9e79-50c99aef5cb9', 'f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 'BRANCH_MANAGER'),
-('3c4db3e3-35ea-4c4f-9e79-50c99aef5cb9', 'f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 'STAFF');
+('1a4db3e1-15ea-4c4f-9e79-50c99aef5cb9', 'f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 1),
+('2b4db3e2-25ea-4c4f-9e79-50c99aef5cb9', 'f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 2),
+('3c4db3e3-35ea-4c4f-9e79-50c99aef5cb9', 'f8c3be3d-157d-4171-9bb4-b78f8cb0cdb9', 2);
 
 -- Seed Branches
 INSERT INTO branches (id, tenant_id, name, address, phone, email, is_central, is_active)

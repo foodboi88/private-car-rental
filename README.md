@@ -144,3 +144,14 @@ mvn spring-boot:run
 Hoặc kiểm tra phiên bản:
 cmd
 mvn -version
+
+
+## Chạy image Postgresql qua Docker
+```
+docker run --name postgres-car-rental `
+  -e POSTGRES_DB=car_rental `
+  -e POSTGRES_USER=postgres `
+  -e POSTGRES_PASSWORD=password `
+  -p 5432:5432 `
+  -d postgres:15-alpine
+```
