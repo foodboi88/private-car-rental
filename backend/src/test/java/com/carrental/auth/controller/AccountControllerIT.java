@@ -347,7 +347,7 @@ class AccountControllerIT {
                 .andExpect(jsonPath("$.data.fullName").value("New Staff Member"))
                 .andExpect(jsonPath("$.data.phone").value("0987654321"))
                 .andExpect(jsonPath("$.data.role").value(2))
-                .andExpect(jsonPath("$.data.isActive").value(true))
+                .andExpect(jsonPath("$.data.active").value(true))
                 .andExpect(jsonPath("$.data.branchIds[0]").value(branchId.toString()));
 
         // Verify DB state

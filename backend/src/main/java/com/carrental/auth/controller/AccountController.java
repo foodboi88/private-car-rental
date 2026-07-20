@@ -1,6 +1,7 @@
 package com.carrental.auth.controller;
 
 import com.carrental.auth.dto.AccountResponseDTO;
+import com.carrental.auth.dto.CreateAccountRequestDTO;
 import com.carrental.auth.service.AccountManagementService;
 import com.carrental.common.dto.ApiResponse;
 import com.carrental.common.exception.BadRequestException;
@@ -60,5 +61,18 @@ public class AccountController {
 
         accountManagementService.toggleAccountStatus(tenantId, targetUserId, request);
         return ResponseEntity.ok(ApiResponse.success(null, "Account status updated successfully"));
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<AccountResponseDTO>> createAccount(
+            @jakarta.validation.Valid @RequestBody CreateAccountRequestDTO request) {
+
+        UUID tenantId = TenantContext.getTenantId();
+        if (tenantId == null) {
+            throw new BadRequestException("Tenant context is required");
+        }
+
+        AccountResponseDTO response = accountManagementService.createAccount(tenantId, request);
+        return ResponseEntity.ok(ApiResponse.success(response, "Account created successfully"));
     }
 }
