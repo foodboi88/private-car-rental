@@ -383,7 +383,7 @@ class AccountManagementServiceTest {
         UUID tenantId = UUID.randomUUID();
         UUID existingUserId = UUID.randomUUID();
         CreateAccountRequestDTO request = new CreateAccountRequestDTO(
-                "exist@test.com", "password123", "Existing", "0987654321", 2, List.of(UUID.randomUUID())
+                "exist@test.com", "password123", "Existing", "0987654321", 3, List.of()
         );
 
         User existingUser = User.builder().id(existingUserId).email("exist@test.com").build();
