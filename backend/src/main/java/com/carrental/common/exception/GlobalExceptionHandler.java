@@ -99,6 +99,25 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleHttpMessageNotReadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        log.warn("Malformed JSON request or format mismatch: {}", ex.getMessage());
+        String userFriendlyMessage = "Malformed JSON request. Please check your syntax (e.g. trailing commas, matching brackets, or field types)";
+        
+        Throwable cause = ex.getCause();
+        if (cause instanceof com.fasterxml.jackson.databind.exc.MismatchedInputException) {
+            com.fasterxml.jackson.databind.exc.MismatchedInputException mie = (com.fasterxml.jackson.databind.exc.MismatchedInputException) cause;
+            userFriendlyMessage = "Invalid value type or format at path: " + mie.getPathReference();
+        } else if (cause instanceof com.fasterxml.jackson.core.JsonParseException) {
+            com.fasterxml.jackson.core.JsonParseException jpe = (com.fasterxml.jackson.core.JsonParseException) cause;
+            userFriendlyMessage = "JSON parse error: " + jpe.getOriginalMessage();
+        }
+        
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(userFriendlyMessage));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleAllExceptions(Exception ex) {
         log.error("An unexpected internal error occurred", ex);
