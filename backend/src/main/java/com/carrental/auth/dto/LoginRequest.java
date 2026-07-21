@@ -1,12 +1,13 @@
 package com.carrental.auth.dto;
 
+import com.carrental.common.constant.ValidationConstants;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 public class LoginRequest {
 
     @NotBlank(message = "Email must not be empty")
-    @Email(message = "Email must be a valid email address")
+    @Email(regexp = ValidationConstants.EMAIL_REGEX, message = "Email must be a valid email address")
     private String email;
 
     @NotBlank(message = "Password must not be empty")

@@ -1,5 +1,6 @@
 package com.carrental.auth.dto;
 
+import com.carrental.common.constant.ValidationConstants;
 import jakarta.validation.constraints.*;
 import java.util.List;
 import java.util.UUID;
@@ -7,7 +8,7 @@ import java.util.UUID;
 public class CreateAccountRequestDTO {
 
     @NotBlank(message = "Email must not be blank")
-    @Email(message = "Invalid email format")
+    @Email(regexp = ValidationConstants.EMAIL_REGEX, message = "Invalid email format")
     private String email;
 
     @NotBlank(message = "Password must not be blank")
