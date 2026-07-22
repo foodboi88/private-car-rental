@@ -24,9 +24,9 @@ Kiến trúc phân quyền của dự án là sự kết hợp giữa **RBAC (Ro
 | Vai trò | Phạm vi | Mô tả |
 | :--- | :--- | :--- |
 | **SUPER_ADMIN** | Toàn hệ thống | Tài khoản điều hành của đội ngũ phát triển SaaS. Dùng để cấu hình hệ thống, tạo Tenant mới, quản lý Subscription và duyệt thanh toán dịch vụ. Vai trò này lưu trực tiếp bằng cờ `is_super_admin = true` trong bảng trung tâm `users` và bypass toàn bộ cơ chế bảo mật Postgres RLS. |
-| **TENANT_ADMIN** | 1 Tenant | Chủ nhà xe (quy định role = 1 trong bảng `user_tenants`). Có toàn quyền quản lý nhân sự, cấu hình bảng giá, CRUD chi nhánh, xe và xem báo cáo doanh thu toàn hệ thống. Mặc định có quyền truy cập tất cả các chi nhánh (`branches`) thuộc tenant. |
-| **STAFF** | 1+ Chi nhánh | Nhân viên nghiệp vụ (quy định role = 2 trong bảng `user_tenants`). Thực hiện tạo Booking, thực hiện thủ tục bàn giao xe (Check-in), nhận lại xe (Check-out) và thu tiền. Bắt buộc phải được gán vào ít nhất một chi nhánh trong bảng `user_branches` và chỉ thao tác được trên xe/booking thuộc chi nhánh đó. |
-| **SALE** | 1+ Chi nhánh | Cộng tác viên/Nhân viên kinh doanh (quy định role = 3 trong bảng `user_tenants`). Có quyền tạo booking cho khách hàng, xem trạng thái xe trống để tư vấn, nhưng **không được phép** thực hiện bàn giao hoặc nhận lại xe. Không được gán vào chi nhánh cụ thể nào trong bảng `user_branches` (danh sách `branchIds` bắt buộc phải rỗng khi tạo). |
+| **TENANT_ADMIN** | 1 Tenant | Chủ nhà xe (quy định `role = 1` trong bảng `user_tenants`). Có toàn quyền quản lý nhân sự, cấu hình bảng giá, CRUD chi nhánh (`branches`), xe và xem báo cáo doanh thu toàn hệ thống. Mặc định có quyền truy cập tất cả các chi nhánh thuộc tenant. Đây là **vai trò duy nhất** có quyền Thêm/Sửa/Tạm ngưng/Xóa Chi nhánh (triển khai theo mô hình Hybrid SaaS Quota kiểm soát `max_branches` và `max_vehicles`). |
+| **STAFF** | 1+ Chi nhánh | Nhân viên nghiệp vụ (quy định `role = 2` trong bảng `user_tenants`). Thực hiện tạo Booking, thực hiện thủ tục bàn giao xe (Check-in), nhận lại xe (Check-out) và thu tiền. Bắt buộc phải được gán vào ít nhất một chi nhánh trong bảng `user_branches` và chỉ thao tác được trên xe/booking thuộc chi nhánh đó. Read-only đối với danh mục Chi nhánh. |
+| **SALE** | 1+ Chi nhánh | Cộng tác viên/Nhân viên kinh doanh (quy định `role = 3` trong bảng `user_tenants`). Có quyền tạo booking cho khách hàng, xem trạng thái xe trống để tư vấn, nhưng **không được phép** thực hiện bàn giao hoặc nhận lại xe. Không được gán vào chi nhánh cụ thể nào trong bảng `user_branches` (danh sách `branchIds` bắt buộc phải rỗng khi tạo). Read-only đối với danh mục Chi nhánh. |
 
 ### 2.2 Sơ đồ Quan Hệ Phân Quyền (User-Tenant-Branch)
 
@@ -267,7 +267,7 @@ Tất cả giao diện của hệ thống được tối ưu hóa cho **Mobile W
 #### MÀN HÌNH 1: Đăng Nhập & Chọn Doanh Nghiệp (Login & Tenant Selector)
 *   **Mô tả:** Đăng nhập tập trung trước. Nếu tài khoản liên kết với nhiều nhà xe, hiển thị màn hình chọn nhà xe làm việc (Tenant Picker) chứa danh sách các Card (mỗi Card gồm logo công ty, tên nhà xe, vai trò của người dùng).
 *   **Prompt mẫu cho AI:**
-    > *"Create a mobile-first, responsive web page for a modern Login and Tenant Selection screen of a Car Rental SaaS. The first state is a clean email/password web login form with Indigo accents. The second state is a Tenant Picker showing cards of different car rental companies the user belongs to (each card displays company logo, name, and user role like 'Branch Manager' or 'Staff'). Use Inter font, smooth transition animations, and a sleek slate background. Ensure all inputs are standard web controls."*
+    > *"Create a mobile-first, responsive web page for a modern Login and Tenant Selection screen of a Car Rental SaaS. The first state is a clean email/password web login form with Indigo accents. The second state is a Tenant Picker showing cards of different car rental companies the user belongs to (each card displays company logo, name, and user role like 'Tenant Admin', 'Staff', or 'Sale'). Use Inter font, smooth transition animations, and a sleek slate background. Ensure all inputs are standard web controls."*
 
 #### MÀN HÌNH 2: Tạo Đơn Đặt Xe (Create Booking với OCR Autofill)
 *   **Mô tả:** Nằm ở trên cùng là khung tải ảnh giấy tờ (Dashed-border Upload Block) hỗ trợ bật camera/upload file để quét OCR. Khi đang quét, hiển thị loading skeleton. Thông tin trích xuất (Họ tên, SĐT, CCCD, GPLX) sẽ tự điền vào Form dưới dạng "Autofilled style" để nhân viên soát lỗi. Phần dưới là bộ chọn Chi nhánh, bộ chọn xe (chỉ hiển thị xe trống có tag xanh `Available`), chọn ngày/giờ thuê, nhập tiền đặt cọc và phương thức thanh toán.
@@ -288,7 +288,7 @@ Tất cả giao diện của hệ thống được tối ưu hóa cho **Mobile W
 *   **Mô tả:** Quản lý danh sách nhân sự. Có ô tìm kiếm **"Tìm tài khoản nhân viên bằng Email"**. 
     *   *Logic quan trọng:* Nếu email đã tồn tại trên cơ sở dữ liệu hệ thống (do đã làm cho Tenant khác), hiển thị thông báo: *"Tài khoản đã tồn tại trong hệ thống. Bạn đang gán người dùng này vào nhà xe của mình."*. Cho phép Tenant Admin phân công vai trò tại Tenant hiện tại và tích chọn danh sách chi nhánh được gán mà không bắt người dùng phải tạo lại tài khoản hoặc đổi mật khẩu.
 *   **Prompt mẫu cho AI:**
-    > *"Design a responsive, mobile-first web page for a 'Staff Management' dashboard. It has a list of active staff members with their avatars, names, roles (styled with colorful pills), and badges of assigned branches. It also includes an active/inactive toggle switch for each person. Add an 'Add/Assign Staff' form. In the form, have a search input for 'User Email'. Below the input, show a conditional info banner: 'User already exists in the system. You are assigning them to your organization.' Next, add a Role Selection dropdown (Tenant Admin, Branch Manager, Staff) and a Multi-select checkbox group for branch assignments."*
+    > *"Design a responsive, mobile-first web page for a 'Staff Management' dashboard. It has a list of active staff members with their avatars, names, roles (styled with colorful pills), and badges of assigned branches. It also includes an active/inactive toggle switch for each person. Add an 'Add/Assign Staff' form. In the form, have a search input for 'User Email'. Below the input, show a conditional info banner: 'User already exists in the system. You are assigning them to your organization.' Next, add a Role Selection dropdown (Tenant Admin, Staff, Sale) and a Multi-select checkbox group for branch assignments."*
 
 ### 7.3 Thiết kế Trạng thái Giao diện Phụ (Secondary UI States)
 *   **Trạng thái Trống (Empty State):** Khi danh sách không có dữ liệu -> Hiển thị hình minh họa nhẹ kèm text hướng dẫn thân thiện và nút hành động (Ví dụ: *"Chưa có xe nào được đăng ký. [Thêm xe ngay]"*).
@@ -312,3 +312,181 @@ Khi API trả về thất bại (`success: false`), client cần dựa vào `err
 1.  **TDD (Test-Driven Development):** Bắt buộc đối với các tính năng nghiệp vụ. Dev cần viết Unit Test lỗi trước (RED), sau đó viết code để pass test (GREEN), cuối cùng thực hiện Refactor.
 2.  **Không Hardcode bí mật:** Tuyệt đối không lưu mật khẩu DB, khóa bí mật JWT, hay S3 Access Key trong file code hoặc file `.yml` cấu hình. Toàn bộ thông tin nhạy cảm phải được truyền qua biến môi trường (Environment Variables).
 3.  **Nguyên tắc Cô lập DB RLS:** Khi viết các câu lệnh SQL thuần (Native Query) hoặc JPA Query tùy biến, tuyệt đối không được viết tắt bỏ qua trường `tenant_id` trừ khi câu lệnh đó được chạy dưới quyền hạn của `SUPER_ADMIN`.
+
+---
+
+## 9. Chi Tiết Các Feature Specs & Nghiệp Vụ Triển Khai (Self-Contained Feature Specs)
+
+Tài liệu dưới đây chứa **đầy đủ thông tin kỹ thuật, DTOs, Validation Rules, API Contracts, Database Schema, Luồng xử lý nghiệp vụ và Danh mục Mã lỗi** của các tính năng trong hệ thống. File `onboarding.md` này đóng vai trò là **Nguồn Chân Lý Dữ Liệu Duy Nhất (Single Source of Truth)**. Khi tiếp nhận dự án, phát triển tính năng mới hoặc fix bug, AI/Dev **không cần tìm các file spec lẻ mà đọc trực tiếp tại đây**.
+
+---
+
+### 9.1 Module Đăng Nhập & Xác Thực Tập Trung (`auth-login`)
+
+#### A. Tổng quan & Trạng thái
+* **Trạng thái**: **ĐÃ HOÀN THÀNH (Done)**
+* **Mục tiêu**: Khởi tạo base project Spring Boot 3.3.x (Java 17, Spring Security, Spring Data JPA, Flyway, PostgreSQL) và xây dựng hệ thống đăng nhập tập trung, cấp JWT token (Access + Refresh) hỗ trợ người dùng thuộc 1 hoặc nhiều Tenant.
+
+#### B. Phân quyền & Vai trò trong hệ thống
+* `SUPER_ADMIN`: Quản trị viên toàn hệ thống SaaS (`is_super_admin = true` trong bảng `users`).
+* `TENANT_ADMIN` (Role ID = 1): Chủ nhà xe.
+* `STAFF` (Role ID = 2): Nhân viên nghiệp vụ.
+* `SALE` (Role ID = 3): Cộng tác viên kinh doanh.
+
+#### C. Luồng xử lý Đăng nhập & Tenant Selection (`AuthService`)
+1. **Đăng nhập tập trung (`POST /api/v1/auth/login`)**:
+   * Request Body: `{ "email": "user@example.com", "password": "Password123!" }`
+   * Backend kiểm tra Email -> nếu không tìm thấy, ném lỗi `BadCredentialsException`.
+   * Kiểm tra Password bằng `BCryptPasswordEncoder` -> nếu sai, ném lỗi `BadCredentialsException`.
+   * Kiểm tra cờ `is_active` -> nếu false, ném lỗi `DisabledException`.
+2. **Xử lý theo vai trò**:
+   * **Nếu `is_super_admin == true`**:
+     * Cấp Access JWT (15 phút) với claims: `tenant_id = null`, `role = SUPER_ADMIN`.
+     * Cấp Refresh JWT (7 ngày) trong HTTP-only Cookie `refresh_token`.
+     * Trả về `LoginResponse` kèm `requiresTenantSelection = false`.
+   * **Nếu `is_super_admin == false`**: Query bảng `user_tenants` lấy danh sách Tenant đang hoạt động của người dùng.
+     * *Trường hợp 0 Tenant*: Ném lỗi `AccessDeniedException` (Người dùng chưa được gắn vào nhà xe nào).
+     * *Trường hợp 1 Tenant*: Tự động chọn Tenant đó. Lấy role trong `user_tenants` và danh sách branchIds trong `user_branches`. Cấp Access JWT (`tenant_id`, `role`, `branch_ids`) + Refresh JWT. Trả về `requiresTenantSelection = false`.
+     * *Trường hợp 2+ Tenant*: Trả về `LoginResponse` chứa `requiresTenantSelection = true`, kèm danh sách `tenants` (gồm `tenantId`, `tenantName`, `role`) và chưa cấp Access JWT chính thức.
+3. **Chọn Tenant (`POST /api/v1/auth/select-tenant`)**:
+   * Request Body: `{ "tenantId": "uuid-tenant-selected" }`
+   * Backend xác minh user thực sự thuộc `tenantId` yêu cầu trong `user_tenants`.
+   * Lấy role & branchIds tương ứng, cấp Access JWT chính thức và Refresh Token.
+
+#### D. Cấu trúc Token & TenantContext
+* **Access JWT Payload (15 phút)**:
+  ```json
+  {
+    "sub": "user-uuid",
+    "email": "user@example.com",
+    "role": "TENANT_ADMIN | STAFF | SALE | SUPER_ADMIN",
+    "tenant_id": "tenant-uuid-or-null",
+    "branch_ids": ["branch-uuid-1", "branch-uuid-2"]
+  }
+  ```
+* **Refresh JWT (7 ngày)**: Lưu trong Cookie `HttpOnly; Secure; SameSite=Strict`, path `/api/v1/auth/refresh`.
+* **TenantContext Layer**: `JwtAuthenticationFilter` giải mã token trên mỗi request, nạp `tenant_id` và `branch_ids` vào `TenantContext` (ThreadLocal), sau đó gọi `SET LOCAL app.current_tenant = '...'` trên Postgres để kích hoạt RLS. Dọn dẹp `TenantContext.clear()` trong khối `finally`.
+
+---
+
+### 9.2 Module Quản Lý Tài Khoản & Phân Công Nhân Sự (`account-management`)
+
+#### A. Tổng quan & Trạng thái
+* **Trạng thái**: **ĐÃ TRIỂN KHAI & VERIFIED (Implemented & Tested)**
+* **Mục tiêu**: Cho phép Chủ nhà xe (`TENANT_ADMIN`) tạo và quản lý tài khoản nhân viên (`STAFF` hoặc `SALE`) trong Tenant của mình, thiết lập ràng buộc phân công chi nhánh và hỗ trợ gán tài khoản đã tồn tại trên hệ thống vào nhà xe mà không làm đè mật khẩu.
+
+#### B. Quy tắc Nghiệp vụ & Validation
+1. **Quyền gọi API**: RESTRICTED - Chỉ tài khoản có vai trò `TENANT_ADMIN` (Role ID = 1) trong Tenant hiện tại mới được gọi endpoint `POST /api/v1/accounts`.
+2. **Quy tắc Vai trò được tạo**: Chỉ cho phép tạo tài khoản có `role = 2` (`STAFF`) hoặc `role = 3` (`SALE`). **Nghiêm cấm** tạo tài khoản `TENANT_ADMIN` (role = 1) qua API này.
+3. **Quy tắc Kiểm tra Email trùng (Cross-Tenant Account Assignment)**:
+   * Kiểm tra email trong bảng `users`:
+     * Nếu email **đã tồn tại** VÀ **đã liên kết với Tenant hiện tại** trong `user_tenants` -> Ném lỗi `BadRequestException` (*"Account with this email already exists in your organization"*).
+     * Nếu email **đã tồn tại** nhưng **chưa thuộc Tenant hiện tại** -> KHÔNG tạo bản ghi `User` mới, KHÔNG mã hóa hay cập nhật lại `password_hash`. Tiến hành tạo liên kết `user_tenants` mới với `tenant_id` hiện tại và vai trò được chọn, sau đó gán chi nhánh tương ứng.
+     * Nếu email **chưa tồn tại** trên hệ thống -> Tạo mới bản ghi `User` (bật `is_active = true`, mã hóa password qua `BCryptPasswordEncoder`), tạo liên kết `user_tenants` và `user_branches`.
+4. **Quy tắc Ràng buộc Chi nhánh (`branchIds`)**:
+   * **Loại bỏ trùng lặp**: Danh sách `branchIds` được tự động de-duplicate trước khi xử lý (`distinct()`).
+   * **Đối với vai trò `STAFF` (role = 2)**: Bắt buộc phải gán vào **ít nhất 1 chi nhánh** (`distinctBranchIds` không được rỗng).
+   * **Đối với vai trò `SALE` (role = 3)**: **Bắt buộc `branchIds` phải rỗng/null**. Nếu người dùng gửi `branchIds` cho tài khoản Sale, hệ thống reject ngay với lỗi `BadRequestException` (*"Sale account must not be assigned to any branch"*).
+   * **Xác minh chính chủ**: Tất cả các `branchIds` được truyền lên phải thực sự thuộc sở hữu của Tenant hiện tại (`findAllByTenantId(tenantId)`). Nếu chứa chi nhánh của Tenant khác, ném lỗi `TenantAccessDeniedException`.
+
+#### C. Data Contract (`CreateAccountRequestDTO`)
+```java
+public class CreateAccountRequestDTO {
+    @NotBlank(message = "Email must not be blank")
+    @Email(message = "Invalid email format")
+    private String email;
+
+    @NotBlank(message = "Password must not be blank")
+    @Pattern(
+        regexp = "^(?=.*[a-zA-Z])(?=.*\\d).{8,}$",
+        message = "Password must be at least 8 characters and contain both letters and numbers"
+    )
+    private String password;
+
+    @NotBlank(message = "Full name must not be blank")
+    private String fullName;
+
+    @NotBlank(message = "Phone number must not be blank")
+    @Pattern(
+        regexp = "^0\\d{9,10}$",
+        message = "Phone number must start with 0, contain only digits, and be 10 or 11 characters long"
+    )
+    private String phone;
+
+    @NotNull(message = "Role must not be null")
+    @Min(value = 2, message = "Role must be 2 (STAFF) or 3 (SALE)")
+    @Max(value = 3, message = "Role must be 2 (STAFF) or 3 (SALE)")
+    private Integer role;
+
+    private List<UUID> branchIds;
+}
+```
+
+---
+
+### 9.3 Module Quản Lý Chi Nhánh (`branch-management`)
+
+#### A. Tổng quan & Trạng thái
+* **Trạng thái**: **ĐÃ PHÊ DUYỆT SPEC (Approved Spec - Sẵn sàng cho Planning)**
+* **Mục tiêu**: Cho phép Chủ nhà xe (`TENANT_ADMIN`) quản lý danh sách các bãi xe, điểm giao nhận và văn phòng chi nhánh. Áp dụng mô hình **Hybrid SaaS Quota** khống chế số lượng chi nhánh theo gói cước để bảo vệ tài nguyên server.
+
+#### B. Quy tắc Phân quyền & Quota Cước
+1. **Phân quyền**:
+   * `TENANT_ADMIN` (Role ID = 1): **Quyền duy nhất** được Thêm mới, Cập nhật, Tạm ngưng và Xóa Chi nhánh.
+   * `STAFF` (Role ID = 2) & `SALE` (Role ID = 3): Chỉ có quyền Xem danh sách & Chi tiết Chi nhánh (Read-only).
+2. **Mô hình Hybrid SaaS Quota (`max_branches` & `max_vehicles`)**:
+   * Gói **Starter**: Tối đa 1 Chi nhánh, max 15 Xe.
+   * Gói **Growth**: Tối đa 3 Chi nhánh, max 50 Xe.
+   * Gói **Enterprise**: Tối đa 10 Chi nhánh (hoặc tùy chỉnh), max 200 Xe.
+   * **Kiểm tra Quota khi tạo Chi nhánh (`POST /api/v1/branches`)**:
+     * Query: `SELECT COUNT(*) FROM branches WHERE tenant_id = :tenantId AND is_deleted = false`.
+     * Nếu `currentBranchCount >= tenantSubscription.max_branches`: Trả về lỗi HTTP `400 Bad Request` / `403 Forbidden` với mã lỗi `BRANCH_QUOTA_EXCEEDED` (*"Bạn đã đạt giới hạn tối đa X chi nhánh của gói cước hiện tại!"*).
+
+#### C. Quy tắc An Toàn Khi Xóa & Đổi Trạng Thái (Safety Guards)
+1. **Đổi trạng thái (`PATCH /api/v1/branches/{id}/status`)**:
+   * Cho phép đổi giữa `ACTIVE` (Hoạt động) và `INACTIVE` (Tạm ngưng).
+   * Khi Chi nhánh ở trạng thái `INACTIVE`: Ngăn không cho chọn chi nhánh này khi tạo Hợp đồng mới hoặc phân bổ Xe mới.
+2. **Xóa Chi nhánh (`DELETE /api/v1/branches/{id}`)**:
+   * **RÀNG BUỘC AN TOÀN**: **KHÔNG CHO XÓA CỨNG (Hard Delete)** nếu chi nhánh đang chứa Xe (`vehicles.branch_id = branch.id`) hoặc có Booking/Hợp đồng đang hoạt động. Ném lỗi `BRANCH_HAS_ACTIVE_VEHICLES`.
+   * Nếu thỏa mãn điều kiện không có dữ liệu liên kết: Thực hiện **Soft Delete** (`is_deleted = true`).
+
+#### D. Schema Bảng `branches`
+```sql
+CREATE TABLE branches (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    code VARCHAR(50) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    phone VARCHAR(20),
+    address VARCHAR(255) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    district VARCHAR(100),
+    ward VARCHAR(100),
+    opening_hours VARCHAR(100),
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE, INACTIVE
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_branches_tenant_code UNIQUE (tenant_id, code)
+);
+
+CREATE INDEX idx_branches_tenant_id ON branches(tenant_id);
+CREATE INDEX idx_branches_status ON branches(tenant_id, status);
+```
+
+#### E. Danh mục API Specification
+* `GET /api/v1/branches`: Phân trang, tìm kiếm theo `name`/`code`/`phone`, lọc `status`. (Trả về `vehicle_count`).
+* `GET /api/v1/branches/{id}`: Xem chi tiết thông tin chi nhánh.
+* `POST /api/v1/branches`: Tạo chi nhánh mới (Validate `TENANT_ADMIN`, validate Quota `max_branches`, validate trùng `code`).
+* `PUT /api/v1/branches/{id}`: Cập nhật thông tin chi nhánh (Không được đổi `tenant_id`).
+* `PATCH /api/v1/branches/{id}/status`: Chuyển đổi trạng thái `ACTIVE` <-> `INACTIVE`.
+* `DELETE /api/v1/branches/{id}`: Xóa mềm chi nhánh (Kiểm tra dữ liệu xe/booking ràng buộc trước khi xóa).
+
+#### F. Danh mục Mã Lỗi Nghiệp vụ Chuẩn (Error Codes)
+* `FORBIDDEN_ROLE` (403): Chỉ Chủ doanh nghiệp (`TENANT_ADMIN`) mới có quyền thực hiện thao tác này.
+* `BRANCH_QUOTA_EXCEEDED` (400): Đã đạt giới hạn số lượng chi nhánh của gói cước hiện tại.
+* `BRANCH_CODE_EXISTS` (400): Mã chi nhánh đã tồn tại trong hệ thống của bạn.
+* `BRANCH_HAS_ACTIVE_VEHICLES` (400): Không thể xóa chi nhánh đang có xe hoặc hợp đồng hoạt động.
+* `BRANCH_NOT_FOUND` (404): Không tìm thấy chi nhánh yêu cầu.
+
+
