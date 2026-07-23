@@ -279,10 +279,16 @@ Tất cả giao diện của hệ thống được tối ưu hóa cho **Mobile W
 *   **Prompt mẫu cho AI:**
     > *"Create a mobile-first, responsive web page for a 'Booking Detail & Handover' screen of a SaaS car rental platform. Display a status progress bar at the top (Pending Handover -> In Progress -> Completed) with appropriate status badges. Show customer details with a quick-call link (tel:), and booking details. Include a 'Vehicle Handover Checklist' section where staff can input current Kilometers, Fuel Level (visual progress bar selector), and upload 4 photos of the vehicle's current state. The primary action button at the bottom should change dynamically based on status: 'Deliver Vehicle' (when pending_handover) and 'Receive Vehicle' (when in_progress). Use a clean card layout with high contrast."*
 
-#### MÀN HÌNH 4: Quản Lý Đội Xe (Fleet Management)
-*   **Mô tả:** Có 2 tab: `Vehicles` (Danh sách xe) và `Vehicle Types` (Hạng xe). Tab Danh sách xe có thanh tìm kiếm và các chip lọc trạng thái (`Trống`, `Đang thuê`, `Bảo dưỡng`), nút nổi tròn `+` để mở form thêm xe. Tab Hạng xe hiển thị danh sách các phân khúc (SUV, Sedan) và bảng giá ngày cơ bản.
+#### MÀN HÌNH 4: Quản Lý Đội Xe & Phân Khúc (Fleet Management - Mobile-First)
+*   **Mô tả:** Màn hình quản lý toàn bộ phương tiện và loại xe.
+    *   *App Header:* Nút Hamburger `☰` (trái) mở Sidebar Menu, Tiêu đề đầy đủ **Quản lý fleet** (giữa), Avatar cá nhân (phải). Sub-header hiển thị Quota xe `Xe (12/15)` và Badge `Gói Starter`.
+    *   *Cấu trúc 2 Tabs:*
+        *   **Tab 1: Danh sách xe (Vehicles):** Ô tìm kiếm biển số/model, bộ lọc Chips Trạng thái (`Tất cả`, `🟢 Sẵn sàng`, `🔵 Đang thuê`, `🔴 Bảo dưỡng`), dropdown Lọc theo Chi nhánh. Danh sách Card xe bo góc hiển thị ảnh 16:9, biển số nổi bật, model, loại xe, chi nhánh đỗ, odo (`45,200 km`), mức xăng. Icon `⋮` mở Bottom Sheet thao tác (xem lịch xe, cập nhật odo/bảo dưỡng nhanh trong 3 giây, đổi chi nhánh, xóa xe).
+        *   **Tab 2: Loại xe & Giá sàn (Vehicle Types):** Danh sách Card phân khúc xe (Sedan 4 chỗ, SUV 7 chỗ...), mô tả và **Giá thuê cơ bản/ngày (`1,200,000 VNĐ`)**.
+    *   *FAB Button (`+`) nổi tự động chuyển ngữ cảnh:* Ở Tab 1 bấm `+` mở Form Thêm chiếc xe mới (3 khung); ở Tab 2 bấm `+` mở Form Tạo loại xe mới.
 *   **Prompt mẫu cho AI:**
-    > *"Design a mobile-first, responsive web interface for 'Fleet Management'. It should have two tabs: 'Vehicles' and 'Vehicle Types'. Under 'Vehicles', show a search bar with filter chips for status (Available, Rented, Maintenance) and a list of vehicle cards (photo, model, plate, status badge). Include a floating action button '+' to open an 'Add Vehicle' form. Under 'Vehicle Types' tab, display a list of classes (e.g. Sedan, SUV) with their daily rental rates and an edit button. Modern design, optimized for mobile web viewports."*
+    > *"Design a mobile-first, responsive web interface for 'Fleet Management' of a SaaS car rental platform. Top app bar features a hamburger menu, title 'Quản lý fleet', and user avatar. Sub-header displays vehicle quota 'Xe (12/15)' and package badge. Provide two tabs: 'Vehicles' and 'Vehicle Types'. Under 'Vehicles' tab, display search bar, status filter chips (Available, Rented, Maintenance), branch filter dropdown, and a list of vehicle cards (photo thumbnail, license plate badge, model, branch, odo, fuel, action menu button). Include a bottom sheet for 'Quick Odo & Maintenance Update'. Under 'Vehicle Types' tab, list categories with daily rental rates. Place a floating action button '+' that dynamically opens 'Add Vehicle' form on Tab 1 and 'Add Vehicle Type' form on Tab 2. Modern Tailwind CSS styling."*
+
 
 #### MÀN HÌNH 5: Quản Lý Tài Khoản & Phân Bổ Nhân Viên (Staff & Workplace Allocation)
 *   **Mô tả:** Quản lý danh sách nhân sự. Có ô tìm kiếm **"Tìm tài khoản nhân viên bằng Email"**. 
@@ -389,7 +395,6 @@ Tài liệu dưới đây chứa **đầy đủ thông tin kỹ thuật, DTOs, V
    * **Đối với vai trò `SALE` (role = 3)**: **Bắt buộc `branchIds` phải rỗng/null**. Nếu người dùng gửi `branchIds` cho tài khoản Sale, hệ thống reject ngay với lỗi `BadRequestException` (*"Sale account must not be assigned to any branch"*).
    * **Xác minh chính chủ**: Tất cả các `branchIds` được truyền lên phải thực sự thuộc sở hữu của Tenant hiện tại (`findAllByTenantId(tenantId)`). Nếu chứa chi nhánh của Tenant khác, ném lỗi `TenantAccessDeniedException`.
 
-#### C. Data Contract (`CreateAccountRequestDTO`)
 ```java
 public class CreateAccountRequestDTO {
     @NotBlank(message = "Email must not be blank")
@@ -421,6 +426,100 @@ public class CreateAccountRequestDTO {
     private List<UUID> branchIds;
 }
 ```
+
+#### D. Thiết Kế Giao Diện Frontend (Mobile-First UI/UX Specification)
+
+Được thiết kế theo định hướng **Mobile-First**, tối ưu thao tác cho Chủ nhà xe (`TENANT_ADMIN`) trên điện thoại di động và các thiết bị cảm ứng:
+
+1. **Cấu trúc Navigation & App Header (Mobile)**:
+   * **Header chính (Top App Bar)**:
+     * *Bên trái*: Icon Hamburger Menu `☰` -> Mở Navigation Sidebar (Off-canvas Drawer).
+     * *Ở giữa*: Tiêu đề màn hình đầy đủ: **Quản lý nhân viên**.
+     * *Bên phải*: **Avatar Người dùng / Admin** -> Bấm mở Menu thông tin cá nhân & Đăng xuất.
+   * **Sub-Header Bar**:
+     * *Bên trái*: Text số lượng: `Nhân viên (8)`.
+     * *Bên phải*: Badge thông tin gói cước: `Gói Growth`.
+   * **Khu vực Tìm kiếm & Lọc**:
+     * Ô Input tìm kiếm: `[🔍 Tìm theo tên, email, SĐT...  [X]]`
+     * Filter Chips cuộn ngang: `[Tất cả (8)]` `[Staff (6)]` `[Sale (2)]`
+   * **Gợi ý Tìm kiếm Email Động (Empty Search State)**:
+     * Khi tìm kiếm bằng Email chưa có trong danh sách, hệ thống hiển thị banner gợi ý:
+       > 🔍 *"Không tìm thấy nhân viên với email **nguyenvana@gmail.com**. Bạn có muốn tạo mới tài khoản cho email này?"* ➔ Nút **[+ Tạo tài khoản ngay]** (Tự động điền email vừa tìm vào Form Thêm mới).
+   * **Floating Action Button (FAB)**: Nút tròn `+` nổi bay ở góc dưới bên phải màn hình cố định khi cuộn.
+
+2. **Danh sách Card Nhân viên (Employee Card List)**:
+   * Mỗi nhân viên hiển thị dạng Card bo góc gồm:
+     * *Header Card*: Avatar tròn (chữ cái đầu) | Họ & Tên (in đậm) | Badge Vai trò:
+       * 👷 `[Staff - CN Q.1, Q.3]` (Badge màu xanh dương)
+       * 💼 `[Sale - Toàn hệ thống]` (Badge màu tím)
+     * *Body Card*: Email, SĐT (Clickable tự động gọi điện/zalo), Badge Trạng thái (`🟢 Hoạt động` / `🔴 Đã khóa`).
+     * *Action Button*: Icon `⋮` ở góc phải card -> Bấm mở **Bottom Sheet** thao tác.
+
+3. **Form Thêm mới / Cập nhật Nhân viên (Dynamic 2-Section Form)**:
+   * Mở dạng Fullscreen Slide-up Modal:
+     * *Header Form*: Nút `< Hủy` | Tiêu đề *"Thêm nhân viên mới"* | Nút **[Lưu]** nổi bật.
+     * *Phân đoạn 1: Thông tin tài khoản (Logic kiểm tra Email Động)*:
+       * Nhập **Email** `*` -> Xử lý kiểm tra tồn tại trên hệ thống SaaS:
+         * 🔴 **Nếu Email MỚI**: Hiện các ô nhập *Mật khẩu `*` (có icon 👁️)*, *Họ và tên `*`*, *Số điện thoại `*`*.
+         * 🔵 **Nếu Email ĐÃ TỒN TẠI**: Hiện Banner thông báo *"Email đã có tài khoản trên hệ thống SaaS. Giữ nguyên Họ tên, SĐT và Mật khẩu"*, đồng thời **Tự động ẨN** các ô Mật khẩu, Họ tên, SĐT.
+     * *Phân đoạn 2: Vai trò & Phân công Chi nhánh*:
+       * **Chọn Vai trò** `*`: `[👷 STAFF (Nhân viên)]` | `[💼 SALE (Kinh doanh)]`
+       * ➔ **Khi chọn STAFF**: Hiện danh sách Checkbox chọn **Chi nhánh được phân công** `*` (Bắt buộc chọn ít nhất 1 chi nhánh).
+       * ➔ **Khi chọn SALE**: **Tự động ẨN** phần chọn Chi nhánh (kèm ghi chú *"Tài khoản Sale chỉ được dùng chức năng tạo đơn đặt xe cho các branch trên toàn hệ thống"*).
+
+4. **Bottom Sheet Thao tác & Responsive Dialog Xác nhận**:
+   * Bấm nút `⋮` trượt Bottom Sheet thao tác: ✏️ *Chỉnh sửa & Phân công lại*, 🔑 *Reset mật khẩu*, 🔒/🔓 *Khóa/Kích hoạt tài khoản*, 🚪 *Gỡ khỏi nhà xe*.
+   * **Trải nghiệm Responsive Confirmation**:
+     * *Mobile Web*: Trượt Bottom Sheet cảnh báo màu đỏ từ dưới lên với các nút action to dễ chạm ngón cái.
+     * *Desktop Web*: Tự động chuyển thành Popup Dialog nằm chính giữa màn hình.
+
+5. **Màn hình Chi tiết Chi nhánh (Branch Detail - 2 Tabs View)**:
+   * *Header*: Tiêu đề tên chi nhánh + Nút `< Quay lại`.
+   * *Tab 1: Thông tin chi tiết*: Hiển thị đầy đủ thông tin mã, tên, SĐT, địa chỉ 4 phần, giờ hoạt động, trạng thái, ngày tạo.
+   * *Tab 2: Danh sách xe*: Danh sách Card các xe đang gán cho chi nhánh, hiển thị kèm trạng thái xe (*Sẵn sàng, Đang thuê, Bảo dưỡng*).
+
+---
+
+### 9.4 Module Quản Lý Đội Xe & Phân Khúc (`fleet-management`)
+
+#### A. Tổng quan & Phạm vi
+* **Trạng thái**: **ĐÃ HOÀN THÀNH SPEC & BRAINSTORMING UI/UX**
+* **Mục tiêu**: Cho phép Chủ nhà xe (`TENANT_ADMIN`) và Nhân viên (`STAFF`) xem, khai thác và quản lý danh mục phân khúc xe (`vehicle_types`) cùng danh sách các xe vật lý (`vehicles`) trong hệ thống Multi-tenant Car Rental SaaS.
+
+#### B. Phân quyền & Quota Cước (`max_vehicles`)
+1. **Phân quyền**:
+   * `TENANT_ADMIN`: Full CRUD đối với Loại xe và Xe. Được phép thêm, sửa, đổi trạng thái bảo dưỡng, đổi chi nhánh và xóa xe.
+   * `STAFF`: Quản lý danh sách xe tại chi nhánh được phân công (Read-only Loại xe, cập nhật Odo / Trạng thái bảo dưỡng / đổi vị trí xe đỗ).
+   * `SALE`: Read-only danh sách xe trống trên toàn hệ thống để tư vấn booking.
+2. **Kiểm soát Hybrid SaaS Quota (`max_vehicles`)**:
+   * Gói **Starter**: Tối đa 15 Xe.
+   * Gói **Growth**: Tối đa 50 Xe.
+   * Gói **Enterprise**: Tối đa 200 Xe.
+   * Kiểm tra quota khi gọi API `POST /api/v1/vehicles`. Nếu vượt quá quota trả về HTTP `400`/`403` mã lỗi `VEHICLE_QUOTA_EXCEEDED`.
+
+#### C. Quy tắc Trạng thái & Ràng buộc An toàn
+1. **Trạng thái Xe (`status`)**:
+   * `1` - AVAILABLE (🟢 Sẵn sàng): Xe trống tại chi nhánh, sẵn sàng cho thuê.
+   * `2` - RENTED (🔵 Đang thuê): Xe đang nằm trong hợp đồng thuê active.
+   * `3` - MAINTENANCE (🔴 Bảo dưỡng): Xe đang bảo dưỡng hoặc hỏng hóc.
+   * `4` - TRANSFERRED (🟡 Điều phối): Xe đang di chuyển giữa các chi nhánh.
+2. **Ràng buộc khi Xóa**:
+   * **Xe**: Không cho phép xóa xe (Hard Delete) nếu xe đang nằm trong Booking active hoặc có lịch sử hợp đồng. Thực hiện Soft Delete (`is_active = false`).
+   * **Loại xe**: Không cho phép xóa loại xe đang chứa xe (`Số xe thuộc loại > 0`). Hiển thị **Modal Cảnh báo Thông minh** kèm nút điều hướng `[Xem danh sách N xe này]` để đổi phân khúc cho các xe trước khi xóa.
+
+#### D. Thiết Kế Giao Diện Frontend (Mobile-First UI/UX Specification)
+1. **Cấu trúc Navigation Sidebar**:
+   * Tách thành 2 Menu độc lập trên Sidebar:
+     * 🚗 **Quản lý Xe** (`/fleet/vehicles`)
+     * 🏷️ **Quản lý Loại xe** (`/fleet/vehicle-types`)
+2. **Màn hình Quản lý Xe (`/fleet/vehicles`)**:
+   * **Top Summary Widget**: Hiển thị Quota `Xe (12/15) - Gói Starter` + Badges thống kê tương tác (`8 Sẵn sàng` 🟢 | `3 Đang thuê` 🔵 | `1 Bảo dưỡng` 🔴).
+   * **Search & Filters**: Input tìm kiếm biển số/model, Horizontal filter chips status, Dropdown lọc theo Chi nhánh.
+   * **Vehicle Cards**: Card xe 16:9 thumbnail, biển số, model, chi nhánh, odo, nhiên liệu. Nút nổi bật `⚡ Cập nhật Odo & Trạng thái` (Mở Bottom Sheet trong 3 giây) + Icon `⋮` mở menu tác vụ đầy đủ.
+   * **Wizard Form 3 Bước (Thêm/Sửa Xe)**: Bước 1: Cơ bản ➔ Bước 2: Thông số vận hành ➔ Bước 3: Upload 1-5 ảnh thực tế.
+3. **Màn hình Quản lý Loại xe (`/fleet/vehicle-types`)**:
+   * **Card Loại xe**: Tên phân khúc, Đơn giá thuê cơ bản/ngày (xanh nổi bật), Số lượng xe thuộc loại, Nút `✏️ Sửa` & `🗑️ Xóa`.
+   * **Smart Safety Delete Modal**: Cảnh báo khi xóa loại xe còn dữ liệu xe liên kết, hỗ trợ điều hướng nhanh sang danh sách xe để chuyển phân khúc.
 
 ---
 
@@ -488,5 +587,46 @@ CREATE INDEX idx_branches_status ON branches(tenant_id, status);
 * `BRANCH_CODE_EXISTS` (400): Mã chi nhánh đã tồn tại trong hệ thống của bạn.
 * `BRANCH_HAS_ACTIVE_VEHICLES` (400): Không thể xóa chi nhánh đang có xe hoặc hợp đồng hoạt động.
 * `BRANCH_NOT_FOUND` (404): Không tìm thấy chi nhánh yêu cầu.
+
+#### G. Thiết Kế Giao Diện Frontend (Mobile-First UI/UX Specification)
+
+Được thiết kế theo định hướng **Mobile-First**, phục vụ chủ nhà xe và nhân viên thao tác nhanh chóng trên điện thoại thông minh:
+
+1. **Cấu trúc Navigation & App Header (Mobile)**:
+   * **Header chính (Top App Bar)**:
+     * *Bên trái*: Icon Hamburger Menu `☰` -> Mở Navigation Sidebar (Off-canvas Drawer) để di chuyển giữa các chức năng (*Dashboard, Chi nhánh, Xe, Booking, Báo cáo...*).
+     * *Ở giữa*: Tiêu đề màn hình đầy đủ: **Quản lý chi nhánh**.
+     * *Bên phải*: **Avatar Người dùng / Admin** -> Bấm mở Menu thông tin cá nhân, tên Tenant hiện tại, đổi tài khoản & đăng xuất.
+   * **Sub-Header Bar (Thanh thông tin Quota & Gói cước)**:
+     * *Bên trái*: Text hiển thị thông tin số lượng/Quota: `Chi nhánh (2/3)`.
+     * *Bên phải*: Badge thông tin gói cước: `Gói Growth` (Hoặc nút `Nâng cấp` khi tiệm cận/vượt trần quota).
+   * **Khu vực Tìm kiếm & Lọc**: Ô Input `🔍 Tìm theo tên, mã, SĐT...` và các Filter Chips cuộn ngang (`[Tất cả]`, `[Hoạt động]`, `[Tạm ngưng]`).
+   * **Floating Action Button (FAB)**: Nút tròn `+` nổi bay ở góc dưới bên phía phải màn hình (Bottom-Right Floating), cố định khi cuộn danh sách, bấm vào để mở Form Thêm Chi Nhánh.
+
+2. **Danh sách Card Chi nhánh (Branch Card List)**:
+   * Mỗi chi nhánh hiển thị dưới dạng một Card bo góc gồm:
+     * *Header Card*: Badge Mã (VD: `CN-Q1`) | Tên Chi Nhánh | Badge Status (`🟢 Hoạt động` / `🔴 Tạm ngưng`).
+     * *Body Card*: SĐT (Clickable tự động gọi điện), Địa chỉ chi tiết, Giờ hoạt động (`07:00 - 21:00`), Số lượng xe (`12 Xe`).
+     * *Action Button*: Icon `⋮` ở góc phải card -> Bấm để trượt **Bottom Sheet** thao tác.
+
+3. **Bottom Sheet Thao tác (Action Sheet)**:
+   * Trượt từ dưới lên khi chọn Card hoặc bấm nút `⋮`:
+     * 👁️ **Xem chi tiết & danh sách xe** (Mở Màn hình Chi tiết 2 Tabs).
+     * ✏️ **Chỉnh sửa thông tin chi nhánh** (Mở Form Thêm/Sửa Fullscreen).
+     * ⏸️ / ▶️ **Tạm ngưng / Kích hoạt hoạt động** (Toggle nhanh kèm dialog xác nhận).
+     * 🗑️ **Xóa chi nhánh** (Chặn xóa nếu còn xe/booking active).
+
+4. **Form Thêm mới / Chỉnh sửa Chi nhánh (Single-page 3-section Form)**:
+   * Mở dạng Fullscreen Slide-up Modal cuộn dọc:
+     * *Header Form*: Nút `< Hủy` | Tiêu đề *"Thêm chi nhánh mới"* / *"Chỉnh sửa chi nhánh"* | Nút **[Lưu]** nổi bật.
+     * *Khung 1: Thông tin cơ bản*: Mã chi nhánh (`code`), Tên chi nhánh (`name`), SĐT (`phone`).
+     * *Khung 2: Địa chỉ hành chính (Free-text inputs)*: Tỉnh / Thành phố (`city`), Quận / Huyện (`district`), Phường / Xã (`ward`), Địa chỉ chi tiết (`address`).
+     * *Khung 3: Thời gian hoạt động*: Giờ mở cửa & Giờ đóng cửa (Native Time Picker).
+
+5. **Màn hình Chi tiết Chi nhánh (Branch Detail - 2 Tabs View)**:
+   * *Header*: Tiêu đề tên chi nhánh + Nút `< Quay lại`.
+   * *Tab 1: Thông tin chi tiết*: Hiển thị đầy đủ thông tin mã, tên, SĐT, địa chỉ 4 phần, giờ hoạt động, trạng thái, ngày tạo.
+   * *Tab 2: Danh sách xe*: Danh sách Card các xe đang gán cho chi nhánh, hiển thị kèm trạng thái xe (*Sẵn sàng, Đang thuê, Bảo dưỡng*).
+
 
 
