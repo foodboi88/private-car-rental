@@ -18,8 +18,8 @@ public interface VehicleTypeRepository extends JpaRepository<VehicleType, UUID> 
 
   boolean existsByTenantIdAndNameIgnoreCaseAndIdNot(UUID tenantId, String name, UUID id);
 
-  @Query("SELECT vehicleType FROM VehicleType vehicleType WHERE vehicleType.tenantId = :tenantId" +
-      "AND (:search IS NULL OR LOWER(vehicleType.name) LIKE LOWER (CONCAT('%',:search,'%')))" +
+  @Query("SELECT vehicleType FROM VehicleType vehicleType WHERE vehicleType.tenantId = :tenantId " +
+      "AND (:search IS NULL OR LOWER(vehicleType.name) LIKE LOWER (CONCAT('%',:search,'%'))) " +
       "AND (:isActive IS NULL OR vehicleType.isActive = :isActive)")
   Page<VehicleType> findByTenantIdWithFilter(
       @Param("tenantId") UUID tenantId,

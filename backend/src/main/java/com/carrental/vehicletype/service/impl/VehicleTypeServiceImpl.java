@@ -2,11 +2,12 @@ package com.carrental.vehicletype.service.impl;
 
 import java.util.UUID;
 
-import com.carrental.common.exception.BadRequestException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.carrental.common.exception.BadRequestException;
 import com.carrental.common.exception.ConflictException;
 import com.carrental.common.exception.ResourceNotFoundException;
 import com.carrental.vehicletype.dto.CreateVehicleTypeRequestDTO;
@@ -16,6 +17,7 @@ import com.carrental.vehicletype.entity.VehicleType;
 import com.carrental.vehicletype.repository.VehicleTypeRepository;
 import com.carrental.vehicletype.service.VehicleTypeService;
 
+@Service
 public class VehicleTypeServiceImpl implements VehicleTypeService {
 
   private final VehicleTypeRepository vehicleTypeRepository;
@@ -60,6 +62,7 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
   }
 
   @Override
+  @Transactional
   public VehicleTypeResponseDTO updateVehicleType(UUID tenantId, UUID id, UpdateVehicleTypeRequestDTO request) {
     VehicleType vehicleType = this.vehicleTypeRepository.findByTenantIdAndId(tenantId, id)
       .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại xe với id: " + id));
@@ -78,6 +81,7 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
   }
 
   @Override
+  @Transactional
   public VehicleTypeResponseDTO changeVehicleTypeStatus(UUID tenantId, UUID id, Boolean status) {
     VehicleType vehicleType = this.vehicleTypeRepository.findByTenantIdAndId(tenantId, id)
       .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại xe với id: " + id));
@@ -88,6 +92,7 @@ public class VehicleTypeServiceImpl implements VehicleTypeService {
   }
 
   @Override
+  @Transactional
   public void deleteVehicleType(UUID tenantId, UUID id) {
     VehicleType vehicleType = this.vehicleTypeRepository.findByTenantIdAndId(tenantId, id)
       .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại xe với id: " + id));
