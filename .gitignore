@@ -1,8 +1,9 @@
 # Compiled class file
 *.class
 
-# Log file
+# Log and temporary list files
 *.log
+*.lst
 
 # BlueJ files
 *.ctxt
