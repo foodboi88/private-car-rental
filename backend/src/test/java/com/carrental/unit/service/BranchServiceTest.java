@@ -50,7 +50,7 @@ class BranchServiceTest {
                 .id(tenantId)
                 .name("Test Tenant")
                 .domain("test.com")
-                .planTier("STARTER")
+                .planTier(com.carrental.auth.entity.PlanTier.FREE)
                 .isActive(true)
                 .build();
 
@@ -62,7 +62,7 @@ class BranchServiceTest {
                 .address("123 Nguyễn Huệ")
                 .city("TP. HCM")
                 .phone("0901234567")
-                .status("ACTIVE")
+                .status(com.carrental.branch.entity.BranchStatus.ACTIVE)
                 .isDeleted(false)
                 .build();
     }

@@ -71,14 +71,14 @@ class AuthControllerIT {
         tenantA = tenantRepository.save(Tenant.builder()
                 .name("Company A")
                 .domain("comp-a.rentcar.vn")
-                .planTier("STANDARD")
+                .planTier(com.carrental.auth.entity.PlanTier.BASIC)
                 .isActive(true)
                 .build());
 
         tenantB = tenantRepository.save(Tenant.builder()
                 .name("Company B")
                 .domain("comp-b.rentcar.vn")
-                .planTier("STANDARD")
+                .planTier(com.carrental.auth.entity.PlanTier.BASIC)
                 .isActive(true)
                 .build());
 

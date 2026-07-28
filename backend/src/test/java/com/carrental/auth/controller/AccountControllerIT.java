@@ -92,14 +92,14 @@ class AccountControllerIT {
         tenant = tenantRepository.save(Tenant.builder()
                 .name("Test Tenant")
                 .domain("test.rentcar.vn")
-                .planTier("STANDARD")
+                .planTier(com.carrental.auth.entity.PlanTier.BASIC)
                 .isActive(true)
                 .build());
 
         otherTenant = tenantRepository.save(Tenant.builder()
                 .name("Other Tenant")
                 .domain("other.rentcar.vn")
-                .planTier("STANDARD")
+                .planTier(com.carrental.auth.entity.PlanTier.BASIC)
                 .isActive(true)
                 .build());
 

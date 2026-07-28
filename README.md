@@ -163,9 +163,19 @@ http://localhost:8080/swagger-ui/index.html
 
 
 ## Reset database khi muốn chuẩn hóa db theo Flyway
+Sau khi điều chỉnh lại versioned mới (xóa file cũ và thêm mới), hãy chạy: mvn clean spring-boot:run 
+Sau đó reset database:
 ```
 DROP SCHEMA public CASCADE;
 CREATE SCHEMA public;
 GRANT ALL ON SCHEMA public TO postgres;
 GRANT ALL ON SCHEMA public TO public;
+```
+
+Rồi mới spring-boot:run lại
+
+
+## Dừng service java đang chạy
+```
+Stop-Process -Name java -Force
 ```
