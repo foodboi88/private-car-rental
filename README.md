@@ -160,3 +160,12 @@ docker run --name postgres-car-rental `
 ```
 http://localhost:8080/swagger-ui/index.html
 ```
+
+
+## Reset database khi muốn chuẩn hóa db theo Flyway
+```
+DROP SCHEMA public CASCADE;
+CREATE SCHEMA public;
+GRANT ALL ON SCHEMA public TO postgres;
+GRANT ALL ON SCHEMA public TO public;
+```
