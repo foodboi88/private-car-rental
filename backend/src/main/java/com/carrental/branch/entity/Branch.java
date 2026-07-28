@@ -31,7 +31,7 @@ public class Branch {
     private String openingHours;
 
     @Column(nullable = false)
-    private String status = "ACTIVE";
+    private BranchStatus status = BranchStatus.ACTIVE;
 
     @Column(name = "is_central")
     private boolean isCentral = false;
@@ -50,7 +50,7 @@ public class Branch {
 
     public Branch() {}
 
-    public Branch(UUID id, UUID tenantId, String code, String name, String address, String city, String district, String ward, String phone, String email, String openingHours, String status, boolean isCentral, boolean isActive, boolean isDeleted) {
+    public Branch(UUID id, UUID tenantId, String code, String name, String address, String city, String district, String ward, String phone, String email, String openingHours, BranchStatus status, boolean isCentral, boolean isActive, boolean isDeleted) {
         this.id = id;
         this.tenantId = tenantId;
         this.code = code;
@@ -62,7 +62,7 @@ public class Branch {
         this.phone = phone;
         this.email = email;
         this.openingHours = openingHours;
-        this.status = status != null ? status : "ACTIVE";
+        this.status = status != null ? status : BranchStatus.ACTIVE;
         this.isCentral = isCentral;
         this.isActive = isActive;
         this.isDeleted = isDeleted;
@@ -101,8 +101,8 @@ public class Branch {
     public String getOpeningHours() { return openingHours; }
     public void setOpeningHours(String openingHours) { this.openingHours = openingHours; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public BranchStatus getStatus() { return status; }
+    public void setStatus(BranchStatus status) { this.status = status; }
 
     public boolean isCentral() { return isCentral; }
     public void setCentral(boolean central) { isCentral = central; }
@@ -132,7 +132,7 @@ public class Branch {
         private String phone;
         private String email;
         private String openingHours;
-        private String status = "ACTIVE";
+        private BranchStatus status = BranchStatus.ACTIVE;
         private boolean isCentral = false;
         private boolean isActive = true;
         private boolean isDeleted = false;
@@ -148,7 +148,7 @@ public class Branch {
         public BranchBuilder phone(String phone) { this.phone = phone; return this; }
         public BranchBuilder email(String email) { this.email = email; return this; }
         public BranchBuilder openingHours(String openingHours) { this.openingHours = openingHours; return this; }
-        public BranchBuilder status(String status) { this.status = status; return this; }
+        public BranchBuilder status(BranchStatus status) { this.status = status; return this; }
         public BranchBuilder isCentral(boolean isCentral) { this.isCentral = isCentral; return this; }
         public BranchBuilder isActive(boolean isActive) { this.isActive = isActive; return this; }
         public BranchBuilder isDeleted(boolean isDeleted) { this.isDeleted = isDeleted; return this; }

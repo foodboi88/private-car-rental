@@ -1,11 +1,13 @@
 package com.carrental.branch.service.impl;
 
+import com.carrental.auth.entity.PlanTier;
 import com.carrental.auth.entity.Tenant;
 import com.carrental.auth.repository.TenantRepository;
 import com.carrental.branch.dto.BranchResponseDTO;
 import com.carrental.branch.dto.CreateBranchRequestDTO;
 import com.carrental.branch.dto.UpdateBranchRequestDTO;
 import com.carrental.branch.entity.Branch;
+import com.carrental.branch.entity.BranchStatus;
 import com.carrental.branch.repository.BranchRepository;
 import com.carrental.branch.service.BranchService;
 import com.carrental.common.exception.ResourceNotFoundException;
@@ -81,7 +83,7 @@ public class BranchServiceImpl implements BranchService {
                 .district(request.getDistrict())
                 .ward(request.getWard())
                 .openingHours(request.getOpeningHours())
-                .status("ACTIVE")
+                .status(BranchStatus.ACTIVE)
                 .isCentral(false)
                 .isActive(true)
                 .isDeleted(false)
@@ -127,8 +129,9 @@ public class BranchServiceImpl implements BranchService {
                     return new ResourceNotFoundException("Branch not found with id: " + branchId);
                 });
 
-        branch.setStatus(newStatus);
-        branch.setActive("ACTIVE".equalsIgnoreCase(newStatus));
+        BranchStatus statusEnum = BranchStatus.fromString(newStatus);
+        branch.setStatus(statusEnum);
+        branch.setActive(statusEnum == BranchStatus.ACTIVE);
 
         Branch updatedBranch = branchRepository.save(branch);
         logger.info("Successfully updated branch {} status to {} for tenant {}", branchId, newStatus, tenantId);
@@ -149,7 +152,7 @@ public class BranchServiceImpl implements BranchService {
         // Soft Delete
         branch.setDeleted(true);
         branch.setActive(false);
-        branch.setStatus("INACTIVE");
+        branch.setStatus(BranchStatus.INACTIVE);
         branchRepository.save(branch);
         logger.info("Successfully soft-deleted branch {} for tenant {}", branchId, tenantId);
     }
@@ -161,20 +164,14 @@ public class BranchServiceImpl implements BranchService {
             return 1;
         }
 
-        String tier = tenant.getPlanTier().toUpperCase();
+        PlanTier tier = tenant.getPlanTier();
         switch (tier) {
-            case "GROWTH":
-            case "BASIC":
-            case "PRO":
-            case "2":
-            case "3":
+            case BASIC:
+            case PRO:
                 return 3;
-            case "ENTERPRISE":
-            case "4":
+            case ENTERPRISE:
                 return 10;
-            case "STARTER":
-            case "FREE":
-            case "1":
+            case FREE:
             default:
                 return 1;
         }
@@ -192,7 +189,7 @@ public class BranchServiceImpl implements BranchService {
                 .district(branch.getDistrict())
                 .ward(branch.getWard())
                 .openingHours(branch.getOpeningHours())
-                .status(branch.getStatus())
+                .status(branch.getStatus() != null ? branch.getStatus().name() : "ACTIVE")
                 .isCentral(branch.isCentral())
                 .vehicleCount(0) // Default 0 for MVP
                 .createdAt(branch.getCreatedAt())
