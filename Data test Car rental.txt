@@ -1,22 +1,3 @@
 Data test Car rental
 
-Admin: 
-Email: admin@rentcar.com
-Mật khẩu: TenantAdmin123!
-
-admin@fastcar.com
-TenantAdmin123!
-
-
-Staff:
-"email": "staff1@gmail.com",
-"password": "Hieudvt$1312",
-
-"email": "staff2@gmail.com",
- "password": "Hieudvt$1312",
-
-
-
-Sale:
-"email": "sale1@gmail.com",
-"password": "Hieudvt$1312",
+Mk toàn bộ tài khoản: Hieudvt@123
