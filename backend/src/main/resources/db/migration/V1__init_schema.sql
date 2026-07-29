@@ -194,7 +194,8 @@ CREATE TABLE bookings (
     pickup_time TIME,
     return_time TIME,
     status INTEGER NOT NULL DEFAULT 1
-        CHECK (status IN (1, 2, 3, 4)), -- 1: PENDING_HANDOVER, 2: HANDED_OVER, 3: RETURNED, 4: CANCELLED
+        CHECK (status IN (1, 2, 3, 4, 5)), -- 1: HOLD, 2: CONFIRMED, 3: HANDED_OVER, 4: RETURNED, 5: CANCELLED
+    hold_expires_at TIMESTAMPTZ,
     initial_km INTEGER,
     final_km INTEGER,
     initial_fuel VARCHAR(20),
