@@ -2,11 +2,11 @@
 
 ## Mục lục
 1. [High-Level Architecture](#1-high-level-architecture)
-2. [System Context](#2-system-context)
+2. [Core Feature Flows](#2-core-feature-flows)
 3. [Backend Architecture](#3-backend-architecture)
 4. [Frontend Architecture](#4-frontend-architecture)
-5. [Database Architecture](#5-database-architecture)
-6. [Security Architecture](#6-security-architecture)
+5. [Database Architecture Reference](#5-database-architecture-reference)
+6. [Security & Multi-Tenant Architecture](#6-security--multi-tenant-architecture)
 7. [Deployment Architecture](#7-deployment-architecture)
 
 ---
@@ -16,100 +16,127 @@
 ```
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
 │                                       CLIENTS                                         │
-│  ┌─────────────────┐   ┌─────────────┐            │
-│  │   SaaS Admin    │   │   Admin     │            │
-│  │  Portal (Super) │   │  Dashboard  │            │
-│  │                 │   │(Mobile-friendly)         │
-│  └────────┬────────┘   └──────┬──────┘            │
-└───────────┼───────────────────┼───────────────────┘
-            │                   │
-            └─────────┬─────────┘
-                      │
-                      ▼
+│  ┌─────────────────────────────────┐           ┌───────────────────────────────────┐  │
+│  │   SaaS Admin Portal (Super)     │           │   Tenant Admin / Staff Mobile     │  │
+│  └────────────────┬────────────────┘           └─────────────────┬─────────────────┘  │
+└───────────────────┼──────────────────────────────────────────────┼────────────────────┘
+                    │                                              │
+                    └──────────────────────┬───────────────────────┘
+                                           │
+                                           ▼
 ┌───────────────────────────────────────────────────────────────────────────────────────┐
-│                                   API GATEWAY LAYER                                   │
+│                                  NGINX GATEWAY LAYER                                  │
 │  ┌─────────────────────────────────────────────────────────────────────────────────┐  │
-│  │                                  Nginx / Gateway                                │  │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌───────────────────┐  │  │
-│  │  │   JWT    │  │  Tenant   │  │   Rate   │  │   CORS   │  │  Super Admin       │  │  │
-│  │  │   Auth   │  │ Context   │  │  Limit   │  │  Handler │  │  RLS Bypass        │  │  │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘  └───────────────────┘  │  │
+│  │                              Nginx Web & Reverse Proxy                          │  │
+│  │  - Phục vụ tệp tĩnh Frontend (/var/www/html)                                       │  │
+│  │  - Bọc và giải mã SSL/HTTPS (SSL Termination)                                   │  │
+│  │  - Chuyển tiếp yêu cầu API /api/* sang Backend (localhost:8080)                 │  │
+│  │  - Chống spam (Rate Limiting) & Cấu hình CORS                                   │  │
 │  └─────────────────────────────────────────────────────────────────────────────────┘  │
-└───────────────────────────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            BACKEND SERVICES                                  │
-│                                                                              │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐    │
-│  │    Auth      │  │   Tenant     │  │   Branch     │  │   Vehicle     │    │
-│  │   Service    │  │   Service    │  │   Service    │  │   Service     │    │
-│  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘    │
-│                                                                              │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐    │
-│  │  Customer    │  │   Booking    │  │   Payment    │  │   Pricing     │    │
-│  │   Service    │  │   Service    │  │   Service    │  │   Service     │    │
-│  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘    │
-│                                                                              │
-│  ┌──────────────┐  ┌──────────────┐                                     │
-│  │   Report     │  │   Email      │                                     │
-│  │   Service    │  │   Service    │  (Transfer, SMS → Phase 2)          │
-│  └──────────────┘  └──────────────┘                                     │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           DATA LAYER                                         │
-│                                                                              │
-│  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐          │
-│  │   PostgreSQL     │  │   Hold Engine    │  │    MinIO/S3      │          │
-│  │  (Primary DB)    │  │ (Concurrency)    │  │  (File Storage)  │          │
-│  └──────────────────┘  └──────────────────┘  └──────────────────┘          │
-│                                                                              │
-│  * Redis (Phase 2): dùng cho cache/session khi cần scale                    │
-│  * Hold Engine (MVP): giữ chỗ tạm thời, giải quyết concurrent booking       │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+└──────────────────────────────────────────┬────────────────────────────────────────────┘
+                                           │
+                                           ▼
+┌───────────────────────────────────────────────────────────────────────────────────────┐
+│                                   BACKEND SERVICES                                    │
+│                            (Spring Boot Monolith Application)                         │
+│                                                                                       │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐            │
+│  │    Auth      │  │   Tenant     │  │   Branch     │  │   Vehicle    │            │
+│  │   Service    │  │   Service    │  │   Service    │  │   Service    │            │
+│  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘            │
+│                                                                                       │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐            │
+│  │  Customer    │  │   Booking    │  │   Payment    │  │ Notification │            │
+│  │ (OCR Module) │  │(Hold Engine) │  │   Service    │  │   (Email)    │            │
+│  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘            │
+│                                                                                       │
+└────────┬──────────────────────────────────┬───────────────────────────────────┬───────┘
+         │                                  │                                   │
+         │ (Đọc/Ghi DB & Lưu file)          │ (Gọi REST API nội bộ)             │ (Tích hợp SDK / SMTP)
+         ▼                                  ▼                                   ▼
+┌─────────────────────────┐    ┌─────────────────────────┐    ┌─────────────────────────┐
+│  DATA & STORAGE LAYER   │    │   SELF-HOSTED ENGINE    │    │ EXTERNAL THIRD-PARTY    │
+│                         │    │                         │    │                         │
+│ ┌─────────────────────┐ │    │ ┌─────────────────────┐ │    │ ┌─────────────────────┐ │
+│ │ PostgreSQL DB       │ │    │ │  PaddleOCR Engine   │ │    │ │ Mail Provider / SDK │ │
+│ │ (Multi-tenant RLS)  │ │    │ │  (FastAPI Python)   │ │    │ │ (SendGrid/Gmail/SES)│ │
+│ ├─────────────────────┤ │    │ └─────────────────────┘ │    │ └─────────────────────┘ │
+│ │ S3 / MinIO Storage  │ │    │                         │    │                         │
+│ │ (Ảnh xe & CCCD)     │ │    │                         │    │                         │
+│ └─────────────────────┘ │    │                         │    │                         │
+└─────────────────────────┘    └─────────────────────────┘    └─────────────────────────┘
 ```
 
 ---
 
-## 2. System Context
+## 2. Core Feature Flows
+
+### 2.1 Luồng quét OCR Giấy tờ khách hàng (CCCD / GPLX)
 
 ```
-                        ┌─────────────────────────┐
-                        │   External Systems      │
-                        └─────────────────────────┘
-                                    │
-        ┌──────────────────────────┼──────────────────────────┐
-        │                          │                          │
-        ▼                          ▼                          ▼
-┌───────────────┐          ┌───────────────┐
-│ Email Service │          │ Google Maps   │  (SMS → Phase 2)
-│ (SMTP/SendGrid)│         │   API        │
-└───────────────┘          └───────────────┘
-        │                          │                          │
-        └──────────────────────────┼──────────────────────────┘
-                                   │
-                                   ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        Car Rental SaaS Platform                              │
-│                                                                              │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐        │
-│  │   Tenant A  │  │  Tenant B   │  │  Tenant C   │  │  Tenant N   │        │
-│  │  (Công ty   │  │  (Công ty   │  │  (Công ty   │  │  (Công ty   │        │
-│  │   thuê xe)  │  │   thuê xe)  │  │   thuê xe)  │  │   thuê xe)  │        │
-│  └─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘        │
-│        │                │                │                │                │
-│        └────────────────┴────────────────┴────────────────┴────────────────┘
-│                                   │                                          │
-│                                   ▼                                          │
-│                    ┌─────────────────────────┐                              │
-│                    │  Shared PostgreSQL DB    │                              │
-│                    │  (tenant_id isolation)   │                              │
-│                    └─────────────────────────┘                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌──────────────┐          ┌──────────────┐          ┌──────────────┐          ┌──────────────┐
+│ Front-end UI │          │ Customer API │          │ OCR Service  │          │  PaddleOCR   │
+│ (Mobile/Web) │          │ (Spring Boot)│          │ (Integration)│          │ (Self-Hosted)│
+└──────┬───────┘          └──────┬───────┘          └──────┬───────┘          └──────┬───────┘
+       │                         │                         │                         │
+       │ 1. Upload ảnh CCCD/GPLX │                         │                         │
+       ├────────────────────────►│                         │                         │
+       │                         │ 2. Forward ảnh scan     │                         │
+       │                         ├────────────────────────►│                         │
+       │                         │                         │ 3. Gọi PaddleOCR Engine │
+       │                         │                         ├────────────────────────►│
+       │                         │                         │                         │ (OpenCV Crop & Warping)
+       │                         │                         │ 4. Kết quả bóc tách JSON│ (Text Recognition)
+       │                         │                         │◄────────────────────────┤
+       │                         │ 5. Parse dữ liệu        │                         │
+       │                         │◄────────────────────────┤                         │
+       │ 6. Dữ liệu Autofill     │                         │                         │
+       │◄────────────────────────┤                         │                         │
+       │ (NV xác nhận & Lưu)     │                         │                         │
+       │                         │                         │                         │
+       │ 7. Tạo Hồ sơ Khách      │                         │                         │
+       ├────────────────────────►│ 8. Lưu DB & Upload S3   │                         │
+       │                         ├─────────────────────────┼────────────────────────► S3 Storage
+```
+
+### 2.2 Luồng Hold & Tạo đơn xe (Booking & Hold Engine - DB-Backed)
+
+```
+┌──────────────┐          ┌──────────────┐          ┌──────────────┐          ┌──────────────┐
+│ Front-end UI │          │ Booking API  │          │  PostgreSQL  │          │  Scheduled   │
+│ (Tạo đơn)    │          │ (Spring Boot)│          │  (Database)  │          │ Task (Spring)│
+└──────┬───────┘          └──────┬───────┘          └──────┬───────┘          └──────┬───────┘
+       │                         │                         │                         │
+       │ 1. Chọn xe + khung giờ  │                         │                         │
+       ├────────────────────────►│                         │                         │
+       │                         │ 2. Check trùng lịch xe  │                         │
+       │                         ├────────────────────────►│                         │
+       │                         │    (SELECT FOR UPDATE)  │                         │
+       │                         │ 3. Kết quả khả dụng     │                         │
+       │                         │◄────────────────────────┤                         │
+       │                         │                         │                         │
+       │                         │ 4. INSERT Booking       │                         │
+       │                         │    status = 'HOLD'      │                         │
+       │                         │    hold_expires_at =    │                         │
+       │                         │    NOW() + 15 mins      │                         │
+       │                         ├────────────────────────►│                         │
+       │ 5. Trả về Đơn Tạm (HOLD)│                         │                         │
+       │◄────────────────────────┤                         │                         │
+       │                         │                         │                         │
+       │ ── TRƯỜNG HỢP A: NV Hoàn tất đơn / Nhận cọc ───────┤                         │
+       │ 6. Xác nhận nhận cọc    │                         │                         │
+       ├────────────────────────►│ 7. UPDATE Booking       │                         │
+       │                         │    status = 'CONFIRMED' │                         │
+       │                         ├────────────────────────►│                         │
+       │                         │                         │                         │
+       │ ── TRƯỜNG HỢP B: Quá 15 phút không nhận cọc ──────┼─────────────────────────┤
+       │                         │                         │                         │ 8. Quét mỗi 1 phút
+       │                         │                         │◄────────────────────────┤ (@Scheduled)
+       │                         │                         │ 9. UPDATE Booking       │
+       │                         │                         │    status = 'CANCELLED' │
+       │                         │                         │    WHERE status='HOLD'  │
+       │                         │                         │    AND hold_expires_at  │
+       │                         │                         │        < NOW()          │
 ```
 
 ---
@@ -135,7 +162,7 @@
 │  │                     Service Layer                                    │    │
 │  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐        │    │
 │  │  │  Auth   │ │ Tenant  │ │ Branch  │ │Vehicle  │ │Customer │  ...   │    │
-│  │  │ Service │ │ Service │ │ Service │ │ Service │ │ Service │        │    │
+│  │  │ Service │ │ Service │ │ Service │ │ Service │ │(OCR Engine)│       │    │
 │  │  └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘        │    │
 │  └───────┼───────────┼───────────┼───────────┼───────────┼──────────────┘    │
 │          │           │           │           │           │                   │
@@ -143,7 +170,7 @@
 │                              │                                               │
 │                              ▼                                               │
 │  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                   Repository Layer (JPA)                            │    │
+│  │                   Repository Layer (Spring Data JPA)                │    │
 │  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐        │    │
 │  │  │  Auth   │ │ Tenant  │ │ Branch  │ │Vehicle  │ │Customer │  ...   │    │
 │  │  │Repository│ │Repository│ │Repository│ │Repository│ │Repository│        │    │
@@ -154,28 +181,10 @@
 │                              │                                               │
 │                              ▼                                               │
 │  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     Database (PostgreSQL)                            │    │
-│  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐        │    │
-│  │  │tenants  │ │branches │ │vehicles │ │customers│ │bookings │  ...   │    │
-│  │  └─────────┘ └─────────┘ └─────────┘ └─────────┘ └─────────┘        │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     Security Layer                                   │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐      │    │
-│  │  │    JWT     │ │   Tenant   │ │    Role     │ │  Method     │      │    │
-│  │  │   Filter   │ │  Context   │ │   Security  │ │  Security   │      │    │
-│  │  └─────────────┘ └─────────────┘ └─────────────┘ └─────────────┘      │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     Exception Handling                                 │    │
+│  │                   Background Scheduled Tasks                        │    │
 │  │  ┌─────────────────────────────────────────────────────────────┐    │    │
-│  │  │              GlobalExceptionHandler                          │    │    │
-│  │  │  - ResourceNotFoundException                                │    │    │
-│  │  │  - TenantAccessDeniedException                              │    │    │
-│  │  │  - BookingConflictException                                 │    │    │
-│  │  │  - ValidationException                                      │    │    │
+│  │  │  HoldReleaseTask (@Scheduled(cron = "0 */1 * * * *"))       │    │    │
+│  │  │  - Quét giải phóng các Booking status = 'HOLD' quá hạn       │    │    │
 │  │  └─────────────────────────────────────────────────────────────┘    │    │
 │  └─────────────────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -185,216 +194,59 @@
 
 ## 4. Frontend Architecture
 
-Hệ thống gồm **2 frontend apps** dùng chung stack Angular:
+Hệ thống Frontend giao diện được xây dựng bằng **Angular SPA (Single Page Application)**, phục vụ 2 nhóm người dùng qua cùng 1 nền tảng phân quyền:
 
-| App | Stack | Port (dev) | Người dùng |
-|-----|-------|------------|------------|
-| SaaS Admin Portal | Angular 17+ | 4200 | Super Admin |
-| Admin Dashboard | Angular 17+ | 4201 | Tenant staff (BO — Branch Manager, Staff) |
+1. **SaaS Super Admin**: Quản lý Tenants, Gói cước, Cấu hình hệ thống.
+2. **Tenant Staff / Branch Manager**: Quản lý đơn hàng xe, quét OCR khách hàng, quản lý fleet xe tại chi nhánh.
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       FRONTEND LAYER (2 apps)                                │
-│                                                                              │
-│  ┌──────────────────────────────────────────────────────────────────────┐  │
-│  │                    Admin Frontends (Angular 17+)                      │  │
-│  │                                                                      │  │
-│  │  ┌────────────────────────────────┐  ┌────────────────────────────┐  │  │
-│  │  │  SaaS Admin Portal            │  │  Admin Dashboard            │  │  │
-│  │  │  /tenants, /subscriptions,    │  │  /branches, /vehicles,      │  │  │
-│  │  │  /billing, /platform-reports  │  │  /bookings, /customers,     │  │  │
-│  │  │  (Super Admin only)           │  │  /reports, /settings        │  │  │
-│  │  │                               │  │  (BO — Staff & Managers)    │  │  │
-│  │  │                               │  │  Mobile-friendly / Responsive│  │  │
-│  │  └────────────────────────────────┘  └────────────────────────────┘  │  │
-│  │                                                                      │  │
-│  │  Angular CLI, Standalone Components, Signals, RxJS                   │  │
-│  │  Angular Material / PrimeNG                                          │  │
-│  └──────────────────────────────────────────────────────────────────────┘  │
-│                              │                                               │
-│                              ▼                                               │
-│  ┌─────────────────────────────────────────────────────────────────────────┐
-│  │                  Shared Frontend Layer (cross-cutting)                  │
-│  │  ┌──────────────────────┐  ┌────────────────────┐  ┌──────────────────┐  │
-│  │  │  HTTP Interceptors   │  │  Auth Guard        │  │  Shared Types     │  │
-│  │  │  (JWT, Error handling)│  │  (Route guards,    │  │  (DTO contracts   │  │
-│  │  │                      │  │   Role validation) │  │   OpenAPI gen)    │  │
-│  │  └──────────────────────┘  └────────────────────┘  └──────────────────┘  │
-│  │                                                                         │
-│  │  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │  │  @car-rental/ui (shared component library, optional)             │  │
-│  │  │  Button, Modal, Table, Form inputs, Toast, Date picker           │  │
-│  │  │  - Publish dạng package nội bộ (npm workspace hoặc Verdaccio)    │  │
-│  │  └──────────────────────────────────────────────────────────────────┘  │
-│  └─────────────────────────────────────────────────────────────────────────┘
-│                              │
-│                              ▼ (HTTP/REST + JWT)
-│                       API Gateway (Spring)
-└─────────────────────────────────────────────────────────────────────────────┘
-```
-
-### 4.1 Admin Frontend (Angular)
-
-Cấu trúc module chính:
-
-```
-src/app/
-├── core/                      # Singleton services, guards, interceptors
-│   ├── auth/                  # AuthService, AuthGuard, RoleGuard
-│   ├── http/                  # HTTP interceptors (JWT, Tenant, Error)
-│   ├── tenant/                # TenantContext, TenantResolver
-│   └── api/                   # Generated từ OpenAPI (orval/ng-openapi)
-├── shared/                    # Reusable components, pipes, directives
-│   ├── ui/                    # Button, Input, Modal, Table, Toast
-│   ├── forms/                 # ReactiveForm helpers, validators
-│   └── layout/                # Header, Sidebar, Footer
-├── features/                  # Feature modules (lazy-loaded)
-│   ├── saas-admin/            # SaaS Admin Portal features
-│   │   ├── tenants/
-│   │   ├── subscriptions/
-│   │   ├── billing/
-│   │   └── platform-reports/
-│   └── admin/                 # Admin Dashboard features
-│       ├── branches/
-│       ├── vehicles/
-│       ├── bookings/
-│       ├── customers/
-│       ├── reports/
-│       └── settings/
-├── app.config.ts              # Standalone bootstrap, providers
-├── app.routes.ts              # Top-level routes (lazy loading)
-└── app.component.ts           # Root component
-```
-
-## 5. Database Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        PostgreSQL - Multi-tenant                            │
-│                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                        SCHEMA: public                               │    │
-│  │                                                                      │    │
-│  │  ┌─────────────────┐    ┌─────────────────┐                       │    │
-│  │  │    tenants      │    │   vehicle_types │                       │    │
-│  │  │  (Tenant chính) │    │ (Loại xe/mức giá)│                       │    │
-│  │  └────────┬────────┘    └────────┬────────┘                       │    │
-│  │           │                        │                                 │    │
-│  │           │    ┌───────────────────┼───────────────────┐            │    │
-│  │           │    │                   │                   │            │    │
-│  │           ▼    ▼                   ▼                   ▼            │    │
-│  │  ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐│    │
-│  │  │    branches     │    │    vehicles     │    │  pricing_rules  ││    │
-│  │  │  (Chi nhánh)    │    │     (Xe)        │    │   (Giá)         ││    │
-│  │  └────────┬────────┘    └────────┬────────┘    └─────────────────┘│    │
-│  │           │                        │                                 │    │
-│  │           │              ┌─────────┴─────────┐                      │    │
-│  │           │              │                   │                      │    │
-│  │           ▼              ▼                   ▼                      │    │
-│  │  ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐        │    │
-│  │  │    bookings     │ │    customers    │ │     users       │        │    │
-│  │  │   (Đặt xe)      │ │   (Khách hàng)   │ │   (Nhân viên)    │        │    │
-│  │  └────────┬────────┘ └─────────────────┘ └─────────────────┘        │    │
-│  │           │                                                        │    │
-│  │           │    ┌─────────────────┐                                 │    │
-│  │           └────│    payments      │                                 │    │
-│  │                │   (Thanh toán)   │                                 │    │
-│  │                └─────────────────┘                                 │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     INDEX STRATEGY                                    │    │
-│  │                                                                      │    │
-│  │  tenant_id (Foreign Key) ──► B-tree Index                            │    │
-│  │  status (Enum) ──────────► B-tree Index                              │    │
-│  │  created_at (Timestamp) ─► B-tree Index                              │    │
-│  │  license_plate (String) ─► Unique Index                              │    │
-│  │                                                                      │    │
-│  │  Composite Indexes:                                                  │    │
-│  │  - idx_vehicles_tenant_status (tenant_id, status)                   │    │
-│  │  - idx_bookings_tenant_dates (tenant_id, pickup_date, return_date)   │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+Frontend được build thành các tập tin tĩnh HTML/JS/CSS và do **Nginx** trực tiếp phục vụ, **không dùng CDN**.
 
 ---
 
-## 6. Security Architecture
+## 5. Database Architecture Reference
+
+> [!NOTE]
+> Để tránh trùng lặp dữ liệu và đảm bảo một nguồn sự thật duy nhất (Single Source of Truth), chi tiết sơ đồ ERD, định nghĩa bảng, kiểu dữ liệu và index chiến lược đã được thiết kế đầy đủ tại tài liệu riêng:
+> 
+> 👉 **[Database-Schema.md](file:///f:/backend-training/private-car-rental/docs/Database-Schema.md)**
+
+Các bảng cốt lõi phục vụ luồng nghiệp vụ chính bao gồm:
+- `tenants`, `branches`, `users`, `user_tenants`, `user_branches`
+- `vehicles`, `vehicle_types`, `pricing_rules`
+- `customers` (Lưu thông tin OCR: `id_card_number`, `driver_license_number`, ảnh đính kèm)
+- `bookings` (Lưu trạng thái đơn: `HOLD`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` & `hold_expires_at`)
+- `payments`
+
+---
+
+## 6. Security & Multi-Tenant Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                         Security Flow                                      │
+│                      Request Authorization & Tenant Context                 │
 │                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     1. Authentication                                │    │
-│  │                                                                      │    │
-│  │   User ──► Login Request ──► AuthController                         │    │
-│  │                              │                                       │    │
-│  │                              ▼                                       │    │
-│  │                        AuthService                                   │    │
-│  │                              │                                       │    │
-│  │                   ┌──────────┴──────────┐                            │    │
-│  │                   ▼                     ▼                            │    │
-│  │            Validate Credentials    Generate JWT                      │    │
-│  │                   │                     │                            │    │
-│  │                   │            ┌────────┴────────┐                   │    │
-│  │                   │            │ access_token    │                   │    │
-│  │                   │            │ refresh_token   │                   │    │
-│  │                   │            │ (expires: 1h)  │                   │    │
-│  │                   │            └─────────────────┘                   │    │
-│  │                   │                     │                            │    │
-│  │                   └──────────┬──────────┘                            │    │
-│  │                              │                                       │    │
-│  │                              ▼                                       │    │
-│  │                        Response ◄──── JWT sent to client            │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     2. Request Authorization                         │    │
-│  │                                                                      │    │
-│  │   Request + JWT ──► JwtAuthFilter                                    │    │
-│  │                          │                                           │    │
-│  │                          ▼                                           │    │
-│  │                    Extract JWT                                       │    │
-│  │                          │                                           │    │
-│  │                          ▼                                           │    │
-│  │                    Validate JWT                                      │    │
-│  │                          │                                           │    │
-│  │                          ▼                                           │    │
-│  │              ┌─────────────────────┐                                 │    │
-│  │              │  Extract Claims:     │                                 │    │
-│  │              │  - tenant_id        │                                 │    │
-│  │              │  - branch_ids       │                                 │    │
-│  │              │  - user_id          │                                 │    │
-│  │              │  - role             │                                 │    │
-│  │              └─────────────────────┘                                 │    │
-│  │                          │                                           │    │
-│  │                          ▼                                           │    │
-│  │               TenantContext.set(tenant_id, branch_ids)               │    │
-│  │                          │                                           │    │
-│  │                          ▼                                           │    │
-│  │                    SecurityContext.set(auth)                          │    │
-│  │                          │                                           │    │
-│  │                          ▼                                           │    │
-│  │                    Controller ◄──── Proceed                          │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                     3. Data Access (Tenant Isolation)                │    │
-│  │                                                                      │    │
-│  │   Service ──► Repository.findAll()                                   │    │
-│  │                    │                                                 │    │
-│  │                    ▼                                                 │    │
-│  │   ┌──────────────────────────────────────────────┐                   │    │
-│  │   │  BaseRepositoryInterceptor                   │                   │    │
-│  │   │  Query: SELECT * FROM vehicles              │                   │    │
-│  │   │  WHERE tenant_id = :currentTenantId         │                   │    │
-│  │   │    AND branch_id IN (:assignedBranchIds)    │                   │    │
-│  │   └──────────────────────────────────────────────┘                   │    │
-│  │                    │                                                 │    │
-│  │                    ▼                                                 │    │
-│  │     Filtered Results ◄──── Chỉ data của Tenant + Branch được gán    │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
+│   Request + JWT Header ──► JwtAuthFilter                                     │
+│                                │                                             │
+│                                ▼                                             │
+│                          Validate JWT                                        │
+│                                │                                             │
+│                                ▼                                             │
+│                   ┌──────────────────────────┐                               │
+│                   │ Extract Claims:          │                               │
+│                   │ - tenant_id              │                               │
+│                   │ - assigned_branch_ids    │                               │
+│                   │ - user_id, role          │                               │
+│                   └────────────┬─────────────┘                               │
+│                                │                                             │
+│                                ▼                                             │
+│                   TenantContext.set(tenant_id)                               │
+│                                │                                             │
+│                                ▼                                             │
+│                   Service Layer / JPA Query                                  │
+│                                │                                             │
+│                                ▼                                             │
+│                   WHERE tenant_id = :currentTenantId                         │
+│                     AND branch_id IN (:assignedBranchIds)                    │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -402,61 +254,39 @@ src/app/
 
 ## 7. Deployment Architecture
 
+Hệ thống được triển khai theo mô hình **Bare-metal / VPS Direct Deployment** đơn giản, dễ bảo trì, chi phí tối ưu:
+
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                         Production Deployment                              │
+│                            Single Linux Server (VPS)                         │
 │                                                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                        CDN (CloudFlare/AWS CloudFront)              │    │
-│  │              Static Assets, SSL Termination, Cache                   │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                    │                                        │
-│                                    ▼                                        │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                    Load Balancer (AWS ALB / Nginx)                   │    │
-│  │                    - Health Check                                    │    │
-│  │                    - SSL Offload                                     │    │
-│  │                    - Rate Limiting                                   │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                    │                                        │
-│        ┌───────────────────────────┼───────────────────────────┐          │
-│        │                           │                           │          │
-│        ▼                           ▼                           ▼          │
-│  ┌─────────────┐           ┌─────────────┐           ┌─────────────┐    │
-│  │   API Pod   │           │   API Pod   │           │   API Pod   │    │
-│  │  (Spring)  │           │  (Spring)  │           │  (Spring)  │    │
-│  └─────────────┘           └─────────────┘           └─────────────┘    │
-│        │                           │                           │          │
-│        └───────────────────────────┼───────────────────────────┘          │
-│                                    │                                        │
-│                                    ▼                                        │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                      Docker (single instance, MVP)                    │    │
-│  │                      - Docker Compose cho local dev                  │    │
-│  │                      - Single instance production (đủ cho quy mô     │    │
-│  │                        nhà xe vừa & nhỏ)                             │    │
-│  │                      - K8s / auto-scale → Phase 2 khi cần           │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                    │                                        │
-│        ┌───────────────────────────┼───────────────────────────┐          │
-│        │                           │                           │          │
-│        ▼                           ▼                           ▼          │
-│  ┌─────────────┐           ┌─────────────┐           ┌─────────────┐    │
-│  │ PostgreSQL  │           │    Redis    │           │    MinIO    │    │
-│  │  Primary +  │           │   Cluster   │           │   (Files)   │    │
-│  │  Replica    │           │             │           │             │    │
-│  └─────────────┘           └─────────────┘           └─────────────┘    │
-│                                                                              │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │                            Nginx Web Server                           │  │
+│  │  - SSL Certificate (Certbot / Let's Encrypt)                          │  │
+│  │  - Static Asset Hosting: /var/www/html (Angular Build Dist)           │  │
+│  │  - Reverse Proxy: /api/* -> 127.0.0.1:8080                            │  │
+│  └──────────────────────────────────┬────────────────────────────────────┘  │
+│                                     │                                       │
+│                                     ▼                                       │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │                       Backend Service (systemd)                       │  │
+│  │  - Executable JAR: java -jar car-rental-backend.jar                   │  │
+│  │  - Service name: car-rental.service (Auto restart on failure)         │  │
+│  └──────────────────────────────────┬────────────────────────────────────┘  │
+│                                     │                                       │
+│                                     ▼                                       │
+│  ┌──────────────────────────┐               ┌────────────────────────────┐  │
+│  │      PostgreSQL DB       │               │    PaddleOCR Service       │  │
+│  │  (Localhost / Cloud DB)  │               │   (Python FastAPI systemd) │  │
+│  └──────────────────────────┘               └────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
----
-
-## Component Legend
-
-| Symbol | Meaning |
-|--------|---------|
-| `┌───┐` | Container/Pod |
-| `│` | Data flow |
-| `▼` | Direction (down) |
-| `*` | Multiple instances |
+### Quy trình Deploy qua SSH / Script:
+1. **Local Build**:
+   - Backend: `mvn clean package -DskipTests` -> Tạo `car-rental-backend.jar`.
+   - Frontend: `ng build --configuration production` -> Tạo thư mục `dist/`.
+2. **Upload & Restart (SSH/SCP)**:
+   - SCP đẩy file `.jar` lên server `/opt/car-rental/`.
+   - SCP đẩy thư mục `dist/` lên server `/var/www/html/`.
+   - SSH Command: `sudo systemctl restart car-rental` & `sudo systemctl reload nginx`.
