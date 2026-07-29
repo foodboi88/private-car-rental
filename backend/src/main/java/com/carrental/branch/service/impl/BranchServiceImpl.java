@@ -10,6 +10,8 @@ import com.carrental.branch.entity.Branch;
 import com.carrental.branch.entity.BranchStatus;
 import com.carrental.branch.repository.BranchRepository;
 import com.carrental.branch.service.BranchService;
+import com.carrental.common.exception.ConflictException;
+import com.carrental.common.exception.QuotaExceededException;
 import com.carrental.common.exception.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,13 +66,13 @@ public class BranchServiceImpl implements BranchService {
 
         if (currentBranchCount >= maxBranches) {
             logger.debug("Exiting early: Tenant {} reached max branch quota ({} >= {})", tenantId, currentBranchCount, maxBranches);
-            throw new IllegalArgumentException("BRANCH_QUOTA_EXCEEDED: Maximum branch limit of " + maxBranches + " reached for your package tier");
+            throw new QuotaExceededException("BRANCH_QUOTA_EXCEEDED: Maximum branch limit of " + maxBranches + " reached for your package tier");
         }
 
         // 2. Code Uniqueness Check within Tenant
         if (request.getCode() != null && branchRepository.existsByTenantIdAndCodeAndIsDeletedFalse(tenantId, request.getCode())) {
             logger.debug("Exiting early: Branch code '{}' already exists for tenant {}", request.getCode(), tenantId);
-            throw new IllegalArgumentException("BRANCH_CODE_EXISTS: Branch code '" + request.getCode() + "' already exists in your organization");
+            throw new ConflictException("BRANCH_CODE_EXISTS: Branch code '" + request.getCode() + "' already exists in your organization");
         }
 
         Branch branch = Branch.builder()

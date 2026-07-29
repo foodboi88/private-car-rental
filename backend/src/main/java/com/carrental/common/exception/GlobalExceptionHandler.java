@@ -113,7 +113,14 @@ public class GlobalExceptionHandler {
         String userFriendlyMessage = "Malformed JSON request. Please check your syntax (e.g. trailing commas, matching brackets, or field types)";
         
         Throwable cause = ex.getCause();
-        if (cause instanceof com.fasterxml.jackson.databind.exc.MismatchedInputException) {
+        if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException) {
+            com.fasterxml.jackson.databind.exc.InvalidFormatException ife = (com.fasterxml.jackson.databind.exc.InvalidFormatException) cause;
+            if (java.util.UUID.class.equals(ife.getTargetType())) {
+                userFriendlyMessage = "Invalid UUID format at field path: " + ife.getPathReference();
+            } else {
+                userFriendlyMessage = "Invalid value format at field path: " + ife.getPathReference();
+            }
+        } else if (cause instanceof com.fasterxml.jackson.databind.exc.MismatchedInputException) {
             com.fasterxml.jackson.databind.exc.MismatchedInputException mie = (com.fasterxml.jackson.databind.exc.MismatchedInputException) cause;
             userFriendlyMessage = "Invalid value type or format at path: " + mie.getPathReference();
         } else if (cause instanceof com.fasterxml.jackson.core.JsonParseException) {
@@ -132,5 +139,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error("An unexpected error occurred: " + ex.getMessage()));
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQuotaExceeded(QuotaExceededException ex) {
+        log.warn("Quota exceeded: {}",ex.getMessage());
+        return ResponseEntity
+            .status(HttpStatus.BAD_REQUEST)
+            .body(ApiResponse.error(ex.getMessage()));
     }
 }
