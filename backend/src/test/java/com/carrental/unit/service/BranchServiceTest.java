@@ -6,6 +6,7 @@ import com.carrental.branch.dto.BranchResponseDTO;
 import com.carrental.branch.dto.CreateBranchRequestDTO;
 import com.carrental.branch.dto.UpdateBranchRequestDTO;
 import com.carrental.branch.entity.Branch;
+import com.carrental.branch.entity.BranchStatus;
 import com.carrental.branch.repository.BranchRepository;
 import com.carrental.branch.service.impl.BranchServiceImpl;
 import com.carrental.common.exception.ResourceNotFoundException;
@@ -176,7 +177,7 @@ class BranchServiceTest {
         branchService.deleteBranch(tenantId, branchId);
 
         assertTrue(branch.isDeleted());
-        assertEquals("INACTIVE", branch.getStatus());
+        assertEquals(BranchStatus.INACTIVE, branch.getStatus());
         verify(branchRepository, times(1)).save(branch);
     }
 }

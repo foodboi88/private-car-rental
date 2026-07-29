@@ -43,7 +43,10 @@ public class Booking {
     private LocalTime returnTime;
 
     @Column(nullable = false)
-    private BookingStatus status = BookingStatus.PENDING_HANDOVER;
+    private BookingStatus status = BookingStatus.HOLD;
+
+    @Column(name = "hold_expires_at")
+    private OffsetDateTime holdExpiresAt;
 
     @Column(name = "initial_km")
     private Integer initialKm;
@@ -161,6 +164,9 @@ public class Booking {
     public BookingStatus getStatus() { return status; }
     public void setStatus(BookingStatus status) { this.status = status; }
 
+    public OffsetDateTime getHoldExpiresAt() { return holdExpiresAt; }
+    public void setHoldExpiresAt(OffsetDateTime holdExpiresAt) { this.holdExpiresAt = holdExpiresAt; }
+
     public Integer getInitialKm() { return initialKm; }
     public void setInitialKm(Integer initialKm) { this.initialKm = initialKm; }
 
@@ -221,7 +227,7 @@ public class Booking {
         private LocalDate returnDate;
         private LocalTime pickupTime;
         private LocalTime returnTime;
-        private BookingStatus status = BookingStatus.PENDING_HANDOVER;
+        private BookingStatus status = BookingStatus.HOLD;
         private Integer initialKm;
         private Integer finalKm;
         private String initialFuel;

@@ -1,10 +1,11 @@
 package com.carrental.booking.entity;
 
 public enum BookingStatus {
-    PENDING_HANDOVER(1),
-    HANDED_OVER(2),
-    RETURNED(3),
-    CANCELLED(4);
+    HOLD(1),
+    CONFIRMED(2),
+    HANDED_OVER(3),
+    RETURNED(4),
+    CANCELLED(5);
 
     private final int code;
 

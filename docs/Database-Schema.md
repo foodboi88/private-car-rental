@@ -237,7 +237,8 @@ CREATE TABLE bookings (
     pickup_time TIME,
     return_time TIME,
     status SMALLINT NOT NULL DEFAULT 1
-        CHECK (status IN (1, 2, 3, 4)), -- Trạng thái đơn: 1: Chờ giao xe (PENDING_HANDOVER), 2: Đã bàn giao xe (HANDED_OVER), 3: Đã nhận lại xe (RETURNED), 4: Đã hủy (CANCELLED)
+        CHECK (status IN (1, 2, 3, 4, 5)), -- Trạng thái đơn: 1: Giữ chỗ tạm (HOLD), 2: Đã xác nhận / Đặt cọc (CONFIRMED), 3: Đã bàn giao xe (HANDED_OVER), 4: Đã nhận lại xe (RETURNED), 5: Đã hủy (CANCELLED)
+    hold_expires_at TIMESTAMP WITH TIME ZONE,
     initial_km INTEGER,
     final_km INTEGER,
     initial_fuel VARCHAR(20),

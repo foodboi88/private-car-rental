@@ -52,7 +52,8 @@ class BookingServiceImplTest {
         Booking result = bookingService.createBooking(booking, user);
 
         assertNotNull(result);
-        assertEquals(BookingStatus.PENDING_HANDOVER, result.getStatus());
+        assertEquals(BookingStatus.HOLD, result.getStatus());
+        assertNotNull(result.getHoldExpiresAt());
         assertEquals(userId, result.getCreatedBy());
 
         verify(bookingSecurityService).validateBookingOperation(booking, user, OperationType.CREATE);
@@ -71,7 +72,7 @@ class BookingServiceImplTest {
                 .tenantId(tenantId)
                 .branchId(branchId)
                 .bookingCode("CR-001")
-                .status(BookingStatus.PENDING_HANDOVER)
+                .status(BookingStatus.CONFIRMED)
                 .build();
 
         UserPrincipal user = new UserPrincipal(userId, tenantId, 2, List.of(branchId), false);

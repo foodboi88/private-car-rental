@@ -11,6 +11,7 @@ import com.carrental.security.UserPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Service
@@ -28,7 +29,8 @@ public class BookingServiceImpl implements BookingService {
     @Override
     public Booking createBooking(Booking booking, UserPrincipal currentUser) {
         bookingSecurityService.validateBookingOperation(booking, currentUser, OperationType.CREATE);
-        booking.setStatus(BookingStatus.PENDING_HANDOVER);
+        booking.setStatus(BookingStatus.HOLD);
+        booking.setHoldExpiresAt(OffsetDateTime.now().plusMinutes(15));
         booking.setCreatedBy(currentUser.getUserId());
         return bookingRepository.save(booking);
     }

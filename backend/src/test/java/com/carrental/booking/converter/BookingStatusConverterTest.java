@@ -11,19 +11,21 @@ class BookingStatusConverterTest {
 
     @Test
     void should_convertToDatabaseColumnCorrectly_when_validBookingStatusProvided() {
-        assertEquals(1, converter.convertToDatabaseColumn(BookingStatus.PENDING_HANDOVER));
-        assertEquals(2, converter.convertToDatabaseColumn(BookingStatus.HANDED_OVER));
-        assertEquals(3, converter.convertToDatabaseColumn(BookingStatus.RETURNED));
-        assertEquals(4, converter.convertToDatabaseColumn(BookingStatus.CANCELLED));
+        assertEquals(1, converter.convertToDatabaseColumn(BookingStatus.HOLD));
+        assertEquals(2, converter.convertToDatabaseColumn(BookingStatus.CONFIRMED));
+        assertEquals(3, converter.convertToDatabaseColumn(BookingStatus.HANDED_OVER));
+        assertEquals(4, converter.convertToDatabaseColumn(BookingStatus.RETURNED));
+        assertEquals(5, converter.convertToDatabaseColumn(BookingStatus.CANCELLED));
         assertNull(converter.convertToDatabaseColumn(null));
     }
 
     @Test
     void should_convertToEntityAttributeCorrectly_when_validCodeProvided() {
-        assertEquals(BookingStatus.PENDING_HANDOVER, converter.convertToEntityAttribute(1));
-        assertEquals(BookingStatus.HANDED_OVER, converter.convertToEntityAttribute(2));
-        assertEquals(BookingStatus.RETURNED, converter.convertToEntityAttribute(3));
-        assertEquals(BookingStatus.CANCELLED, converter.convertToEntityAttribute(4));
+        assertEquals(BookingStatus.HOLD, converter.convertToEntityAttribute(1));
+        assertEquals(BookingStatus.CONFIRMED, converter.convertToEntityAttribute(2));
+        assertEquals(BookingStatus.HANDED_OVER, converter.convertToEntityAttribute(3));
+        assertEquals(BookingStatus.RETURNED, converter.convertToEntityAttribute(4));
+        assertEquals(BookingStatus.CANCELLED, converter.convertToEntityAttribute(5));
         assertNull(converter.convertToEntityAttribute(null));
     }
 
