@@ -179,3 +179,9 @@ Rồi mới spring-boot:run lại
 ```
 Stop-Process -Name java -Force
 ```
+
+
+## Lệnh sửa lỗi checksum mỗi khi sửa file Versioned
+```
+mvn flyway:repair "-Dflyway.url=jdbc:postgresql://localhost:5432/car_rental" "-Dflyway.user=postgres" "-Dflyway.password=password"
+```
